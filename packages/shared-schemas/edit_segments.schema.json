@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vnfilm.local/schemas/edit_segments.schema.json",
+  "title": "LosslessCutEditProject",
+  "description": "Cấu trúc Segments + Streams không phá hủy cho Phòng Cắt Dựng kiểu LosslessCut.",
+  "type": "object",
+  "required": ["cut_mode", "segments_json", "streams_json"],
+  "properties": {
+    "cut_mode": {
+      "type": "string",
+      "enum": ["LOSSLESS_KEYFRAME", "SMART_CUT", "MASTER_FILTER"]
+    },
+    "segments_json": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "start", "end", "keep", "order"],
+        "properties": {
+          "id": { "type": "string" },
+          "label": { "type": "string" },
+          "source_path": { "type": "string" },
+          "source_r2_key": { "type": "string" },
+          "start": { "type": "number", "minimum": 0 },
+          "end": { "type": "number", "minimum": 0 },
+          "keep": { "type": "boolean" },
+          "order": { "type": "integer", "minimum": 0 },
+          "subtitle_vi": { "type": "string" }
+        }
+      }
+    },
+    "streams_json": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "enabled"],
+        "properties": {
+          "id": { "type": "string" },
+          "type": {
+            "type": "string",
+            "enum": ["video", "vo", "sfx", "bgm", "subtitle"]
+          },
+          "codec": { "type": "string" },
+          "r2_key": { "type": "string" },
+          "local_path": { "type": "string" },
+          "enabled": { "type": "boolean" },
+          "gain_db": { "type": "number" },
+          "ducking": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

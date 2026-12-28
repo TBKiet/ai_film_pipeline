@@ -1,0 +1,2415 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phim Trường AI Việt — Bản Đồ Pipeline &amp; Dataflow Toàn Diện</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0c10;
+      --bg-elev: #0f131b;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --surface-3: #1f2636;
+      --border: #262e40;
+      --border-soft: #1d2433;
+      --text: #eef2f7;
+      --text-muted: #9aa6ba;
+      --text-dim: #6f7c91;
+      --amber: #e5a04b;
+      --amber-soft: rgba(229, 160, 75, 0.14);
+      --amber-glow: rgba(229, 160, 75, 0.35);
+      /* 5 màu cổng dữ liệu chuẩn DAG Engine */
+      --port-text: #a855f7;
+      --port-style: #10b981;
+      --port-image: #3b82f6;
+      --port-video: #f97316;
+      --port-audio: #eab308;
+      --gate-rose: #f43f5e;
+      --cyan: #22d3ee;
+      --radius: 14px;
+      --radius-sm: 9px;
+      --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-serif: "Newsreader", Georgia, serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      line-height: 1.62;
+      -webkit-font-smoothing: antialiased;
+      background-image:
+        radial-gradient(ellipse 1000px 420px at 15% -6%, rgba(229, 160, 75, 0.085), transparent 62%),
+        radial-gradient(ellipse 900px 480px at 88% 8%, rgba(59, 130, 246, 0.065), transparent 58%);
+    }
+
+    /* Grain overlay nhẹ tạo chất phòng tối điện ảnh */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.03;
+      background-image: radial-gradient(#ffffff 0.7px, transparent 0.7px);
+      background-size: 4px 4px;
+    }
+
+    /* Chế độ Dễ Hiểu vs Kỹ Thuật */
+    body.mode-simple .tech-detail { display: none !important; }
+    body.mode-tech .simple-hint { opacity: 0.85; }
+    body.mode-tech .tech-detail { animation: fadeIn 0.28s ease; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -40; }
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.88); }
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 0 22px;
+    }
+
+    code, .mono {
+      font-family: var(--font-mono);
+      font-size: 0.87em;
+    }
+    code.inline {
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 5px;
+      color: #f3d5a5;
+      white-space: nowrap;
+    }
+    pre.code-box {
+      margin: 10px 0 0;
+      padding: 12px 14px;
+      background: #080a0e;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      color: #d6e1f2;
+      overflow-x: auto;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: #2c3549; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f4b66; }
+
+    /* ===== STICKY TOP NAV ===== */
+    .top-nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(10, 12, 16, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .nav-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 10px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #f3b868, #c97f26);
+      color: #111318;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 12.5px;
+      letter-spacing: -0.02em;
+      box-shadow: 0 0 18px rgba(229, 160, 75, 0.28);
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-weight: 700;
+      font-size: 14px;
+      line-height: 1.2;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 7px;
+      transition: all 0.16s ease;
+    }
+    .nav-links a:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .mode-switch {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 3px;
+      border-radius: 9px;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+    .mode-btn.active {
+      background: var(--amber);
+      color: #12100d;
+      box-shadow: 0 2px 10px rgba(229, 160, 75, 0.25);
+    }
+
+    /* ===== HERO ===== */
+    .hero {
+      padding: 46px 0 34px;
+      animation: slideUp 0.5s ease;
+    }
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--amber);
+      background: var(--amber-soft);
+      border: 1px solid rgba(229, 160, 75, 0.3);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      animation: pulseDot 1.8s infinite;
+    }
+    .hero h1 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: clamp(2.1rem, 4vw, 3.25rem);
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      max-width: 980px;
+    }
+    .hero h1 span {
+      color: var(--amber);
+    }
+    .hero-lead {
+      margin: 14px 0 0;
+      max-width: 820px;
+      color: var(--text-muted);
+      font-size: 15.5px;
+    }
+    .hero-pillars {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pillar-chip {
+      font-size: 12px;
+      font-weight: 500;
+      color: #d6deeb;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pillar-chip b { color: var(--amber); font-weight: 600; }
+
+    .kpi-grid {
+      margin-top: 26px;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 1180px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 640px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+    .kpi-card {
+      background: linear-gradient(180deg, rgba(24, 29, 41, 0.92), rgba(16, 20, 29, 0.95));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 16px;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(229, 160, 75, 0.45);
+    }
+    .kpi-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 600;
+    }
+    .kpi-val {
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.2;
+    }
+    .kpi-val.amber { color: var(--amber); }
+    .kpi-val.green { color: #34d399; }
+    .kpi-val.blue { color: #60a5fa; }
+    .kpi-note {
+      margin-top: 5px;
+      font-size: 11.5px;
+      color: var(--text-dim);
+      line-height: 1.38;
+    }
+
+    /* ===== SECTION HEADERS ===== */
+    section.block {
+      padding: 40px 0 18px;
+      border-top: 1px solid var(--border-soft);
+      margin-top: 24px;
+    }
+    .sec-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .sec-kicker {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--amber);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+    }
+    .sec-head h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.5vw, 2.05rem);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+    }
+    .sec-desc {
+      margin: 6px 0 0;
+      color: var(--text-muted);
+      max-width: 760px;
+      font-size: 14px;
+    }
+
+    /* ===== BLUEPRINT CANVAS ===== */
+    .blueprint {
+      background-color: #0d1118;
+      background-image:
+        radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px),
+        linear-gradient(to right, rgba(38, 46, 64, 0.25) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(38, 46, 64, 0.25) 1px, transparent 1px);
+      background-size: 22px 22px, 110px 110px, 110px 110px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      overflow-x: auto;
+    }
+
+    /* ===== TOOLBAR & BUTTONS ===== */
+    .btn {
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { border-color: #465370; background: var(--surface-3); }
+    .btn-primary {
+      background: var(--amber);
+      color: #13100b;
+      border-color: transparent;
+      box-shadow: 0 3px 14px rgba(229, 160, 75, 0.24);
+    }
+    .btn-primary:hover { background: #f0ad58; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Telemetry Strip */
+    .telemetry {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr 1fr 1.6fr;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 980px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+    .tel-cell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 13px;
+    }
+    .tel-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.04em; }
+    .tel-value { font-family: var(--font-mono); font-size: 13px; font-weight: 600; margin-top: 3px; color: var(--text); }
+
+    /* Legend */
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      align-items: center;
+    }
+    .leg-item { display: inline-flex; align-items: center; gap: 6px; }
+    .leg-bar { width: 16px; height: 4px; border-radius: 99px; display: inline-block; }
+
+    /* SVG Nodes & Edges */
+    .flow-svg { width: 100%; min-width: 1120px; height: auto; display: block; }
+    .stage-node { cursor: pointer; transition: filter 0.16s ease; }
+    .stage-node:hover .node-rect { stroke: #94a3b8; }
+    .stage-node.selected .node-rect {
+      stroke: var(--amber);
+      stroke-width: 2.6;
+      filter: drop-shadow(0 0 12px rgba(229, 160, 75, 0.45));
+    }
+    .stage-node.sim-running .node-rect {
+      stroke: #34d399;
+      stroke-width: 3;
+      filter: drop-shadow(0 0 16px rgba(16, 185, 129, 0.55));
+    }
+    .stage-node.sim-done .node-rect { stroke: #34d399; stroke-width: 1.8; }
+    .edge-path {
+      fill: none;
+      stroke-width: 2.2;
+      opacity: 0.72;
+      transition: opacity 0.2s ease, stroke-width 0.2s ease;
+    }
+    .edge-path.anim {
+      stroke-dasharray: 8 6;
+      animation: dashFlow 1.25s linear infinite;
+    }
+    .edge-path.edge-hot {
+      opacity: 1;
+      stroke-width: 3.4;
+      filter: drop-shadow(0 0 6px currentColor);
+      stroke-dasharray: 10 6;
+      animation: dashFlow 0.55s linear infinite;
+    }
+
+    /* Inspector Panel */
+    .inspector {
+      margin-top: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+    .insp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border-soft);
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+    }
+    .insp-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--amber-soft);
+      color: var(--amber);
+      border: 1px solid rgba(229, 160, 75, 0.35);
+    }
+    .insp-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 980px) { .insp-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) { .insp-grid { grid-template-columns: 1fr; } }
+    .insp-col {
+      background: var(--bg-elev);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 12px 13px;
+    }
+    .insp-col h4 {
+      margin: 0 0 7px;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+    .insp-col p, .insp-col li { font-size: 13px; color: #dbe4f2; margin: 0 0 5px; }
+    .insp-col ul { margin: 0; padding-left: 16px; }
+
+    /* ===== PILOT DATA TRACE ===== */
+    .trace-box {
+      margin-top: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .scene-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 12px 0 16px;
+    }
+    .scene-tab {
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .scene-tab:hover { color: var(--text); border-color: #485675; }
+    .scene-tab.active {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: var(--amber);
+    }
+    .trace-steps {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 1080px) { .trace-steps { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 620px) { .trace-steps { grid-template-columns: 1fr; } }
+    .trace-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      position: relative;
+    }
+    .trace-card .tc-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+    .trace-card h4 { margin: 0 0 8px; font-size: 13.5px; }
+    .trace-card p { margin: 0 0 7px; font-size: 12.8px; color: #d3dced; }
+    .kw-pill {
+      display: inline-block;
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.13);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+      margin: 2px 4px 2px 0;
+    }
+    .neg-pill {
+      display: inline-block;
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(244, 63, 94, 0.13);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      color: #fda4af;
+      margin: 2px 4px 2px 0;
+    }
+
+    /* ===== MODULE TABS ===== */
+    .mod-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .mod-tab {
+      font-family: inherit;
+      font-size: 12.8px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .mod-tab:hover { color: var(--text); border-color: #465370; }
+    .mod-tab.active {
+      background: var(--amber);
+      color: #13100b;
+      border-color: transparent;
+    }
+    .mod-panel { display: none; animation: fadeIn 0.25s ease; }
+    .mod-panel.active { display: block; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 15.5px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    @media (max-width: 980px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+    .mini-flow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+    .mf-step {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      min-width: 140px;
+      flex: 1;
+    }
+    .mf-step small { display: block; font-size: 10.5px; text-transform: uppercase; color: var(--text-dim); letter-spacing: 0.04em; margin-bottom: 2px; }
+    .mf-step strong { color: var(--text); font-size: 12.8px; }
+    .mf-arrow { color: var(--amber); font-weight: 800; font-size: 16px; flex: 0; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    table.data-table th {
+      text-align: left;
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    table.data-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-soft);
+      vertical-align: top;
+      color: #dbe4f2;
+    }
+    table.data-table tr:last-child td { border-bottom: none; }
+    table.data-table tr:hover td { background: rgba(255, 255, 255, 0.02); }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .b-green { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .b-amber { background: rgba(229, 160, 75, 0.14); color: #f6c47f; border: 1px solid rgba(229, 160, 75, 0.35); }
+    .b-blue { background: rgba(59, 130, 246, 0.14); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.35); }
+    .b-purple { background: rgba(168, 85, 247, 0.14); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.35); }
+    .b-orange { background: rgba(249, 115, 22, 0.14); color: #fdba74; border: 1px solid rgba(249, 115, 22, 0.35); }
+    .b-rose { background: rgba(244, 63, 94, 0.14); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }
+
+    /* Callout */
+    .callout {
+      margin-top: 12px;
+      padding: 12px 15px;
+      border-radius: 10px;
+      border-left: 3px solid var(--amber);
+      background: rgba(229, 160, 75, 0.08);
+      font-size: 13px;
+      color: #e9decb;
+    }
+    .callout.green { border-left-color: #10b981; background: rgba(16, 185, 129, 0.08); color: #d1fae5; }
+    .callout.rose { border-left-color: #f43f5e; background: rgba(244, 63, 94, 0.08); color: #ffe4e6; }
+    .callout.blue { border-left-color: #3b82f6; background: rgba(59, 130, 246, 0.08); color: #dbeafe; }
+
+    /* VRAM & Cost Stacked Bars */
+    .bar-track {
+      height: 36px;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      border: 1px solid var(--border);
+      background: #080a0f;
+      margin: 10px 0 12px;
+    }
+    .bar-seg {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: #0b0d12;
+      white-space: nowrap;
+      overflow: hidden;
+      transition: filter 0.15s ease;
+      cursor: default;
+    }
+    .bar-seg:hover { filter: brightness(1.12); }
+
+    /* Dual-Expert MoE Diagram */
+    .moe-box {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 12px;
+      align-items: stretch;
+      margin: 12px 0;
+    }
+    @media (max-width: 760px) { .moe-box { grid-template-columns: 1fr; } }
+    .moe-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .moe-mid {
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      color: var(--amber);
+      font-weight: 700;
+      font-size: 18px;
+    }
+
+    /* LosslessCut mini-mockup */
+    .lc-mock {
+      background: #080b10;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin: 12px 0;
+    }
+    .lc-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 820px) { .lc-grid { grid-template-columns: 1fr; } }
+    .lc-pane {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+    .lc-timeline {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 9px;
+      padding: 10px 12px;
+    }
+    .tl-bars { display: flex; gap: 4px; margin: 8px 0 6px; }
+    .tl-seg {
+      flex: 1;
+      height: 24px;
+      border-radius: 5px;
+      background: rgba(249, 115, 22, 0.28);
+      border: 1px solid rgba(249, 115, 22, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: #fed7aa;
+      position: relative;
+      overflow: hidden;
+    }
+    .tl-trim {
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 14%;
+      background: repeating-linear-gradient(-45deg, rgba(244,63,94,0.45), rgba(244,63,94,0.45) 3px, rgba(15,19,27,0.7) 3px, rgba(15,19,27,0.7) 6px);
+      border-left: 1px solid #f43f5e;
+    }
+
+    /* Port Color Dots */
+    .port-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .port-head { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13.5px; }
+    .port-dot { width: 13px; height: 13px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 10px currentColor; }
+
+    /* DB Domain Cards */
+    .db-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px;
+    }
+    .db-card h4 { margin: 0 0 10px; font-size: 13.5px; display: flex; align-items: center; justify-content: space-between; }
+    .db-table-item {
+      background: var(--bg-elev);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 7px;
+      font-size: 12.2px;
+    }
+    .db-table-item:last-child { margin-bottom: 0; }
+    .db-table-item code { color: #f6c47f; font-weight: 600; }
+
+    /* UI Tab Map */
+    .tab-map-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .tab-map-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--amber);
+    }
+
+    /* Glossary Search */
+    .search-box {
+      width: 100%;
+      max-width: 440px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+    }
+    .search-box:focus { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(229, 160, 75, 0.14); }
+    .gloss-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 14px;
+    }
+    @media (max-width: 980px) { .gloss-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 620px) { .gloss-grid { grid-template-columns: 1fr; } }
+    .gloss-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 14px;
+    }
+    .gloss-item h4 { margin: 0 0 3px; font-size: 14px; color: var(--amber); }
+    .gloss-en { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); margin-bottom: 6px; }
+    .gloss-item p { margin: 0; font-size: 12.8px; color: #d3dced; }
+
+    /* Cost compare bars */
+    .cmp-row { margin-bottom: 11px; }
+    .cmp-label { display: flex; justify-content: space-between; font-size: 12.8px; margin-bottom: 4px; }
+    .cmp-track { height: 14px; background: #080b10; border: 1px solid var(--border); border-radius: 99px; overflow: hidden; }
+    .cmp-fill { height: 100%; border-radius: 99px; }
+
+    /* Footer */
+    footer {
+      margin-top: 52px;
+      padding: 24px 0 42px;
+      border-top: 1px solid var(--border-soft);
+      color: var(--text-dim);
+      font-size: 12.5px;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body class="mode-tech">
+
+  <!-- ==================== STICKY HEADER ==================== -->
+  <header class="top-nav">
+    <div class="nav-inner">
+      <a href="#top" class="brand">
+        <div class="brand-mark">VN</div>
+        <div>
+          <div class="brand-title">Phim Trường AI Việt</div>
+          <div class="brand-sub">Bản Đồ Pipeline &amp; Dataflow V1 (Đầy Đủ &amp; Dễ Hiểu)</div>
+        </div>
+      </a>
+
+      <nav class="nav-links" aria-label="Điều hướng phần">
+        <a href="#e2e-flow">1. Luồng Tổng Thể</a>
+        <a href="#modules">2. Chi Tiết 7 Module</a>
+        <a href="#dag-engine">3. DAG Node Graph</a>
+        <a href="#models-gpu">4. Model &amp; GPU A100</a>
+        <a href="#data-ui">5. Database &amp; Web UI</a>
+        <a href="#glossary">6. Từ Điển</a>
+      </nav>
+
+      <div class="mode-switch" role="group" aria-label="Chế độ hiển thị">
+        <button id="btn-mode-simple" class="mode-btn" onclick="setViewMode('simple')">Dễ Hiểu (Đạo diễn)</button>
+        <button id="btn-mode-tech" class="mode-btn active" onclick="setViewMode('tech')">Kỹ Thuật Chuyên Sâu</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+
+    <!-- ==================== HERO ==================== -->
+    <section class="hero">
+      <div class="hero-eyebrow">
+        <span class="live-dot"></span>
+        <span>Kiến trúc V1 hoàn chỉnh · 100% Tiếng Việt · 40/40 Pytest Xanh · 11/11 Routes Build Sạch</span>
+      </div>
+      <h1>Từ một ý tưởng ngắn thành <span>tập phim AI Việt 20 giây</span> hoàn chỉnh — với chưa tới 2.500đ.</h1>
+      <p class="hero-lead">
+        Tài liệu trực quan này giải thích tường tận cách <strong>Phim Trường AI Việt</strong> vận hành từ đầu đến cuối: kịch bản được tách cảnh thế nào, prompt tiếng Việt được dịch và khóa chuẩn văn hóa ra sao, mô hình AI nào chạy trên <strong>GPU Vast.ai A100 80GB</strong>, dữ liệu chảy qua từng dây nối <strong>DAG</strong> và lưu trữ bảo mật thế nào trên <strong>Cloudflare R2</strong>. Bấm công tắc góc trên phải để ẩn/hiện chi tiết kỹ thuật chuyên sâu.
+      </p>
+
+      <div class="hero-pillars">
+        <span class="pillar-chip"><b>0% Hardcode</b> Chủ đề nằm 100% trong dữ liệu DB</span>
+        <span class="pillar-chip"><b>Bản quyền sạch</b> Base Models Apache-2.0 / MIT thương mại</span>
+        <span class="pillar-chip"><b>Clean-room</b> Tự viết sạch (không dính GPL / AGPL / Elastic)</span>
+        <span class="pillar-chip"><b>Bảo vệ IP</b> LoRA AES-256-GCM nạp thẳng RAM-Disk</span>
+        <span class="pillar-chip"><b>Chế độ Pilot</b> 15–20 giây/tập (3–4 cảnh × 5s)</span>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Chi phí / Tập 20s</div>
+          <div class="kpi-val green">~$0.0988</div>
+          <div class="kpi-note">~2.500đ steady-state trên A100 (rẻ hơn 60–240× API video $6–$24)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Thời gian GPU Warm</div>
+          <div class="kpi-val amber">~5.6 phút</div>
+          <div class="kpi-note">4 ảnh ~96s + 4 video 228s + SFX ~15s · FFmpeg 84ms–2.1s</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Cloud GPU</div>
+          <div class="kpi-val blue">A100 80GB</div>
+          <div class="kpi-note">Vast.ai qua SSH Tunnel · Giữ nóng ~58/80 GB VRAM</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Lưu trữ Cloud R2</div>
+          <div class="kpi-val">70.43 GB</div>
+          <div class="kpi-note">2 Buckets · 11 Base Models · Kéo 2.9–3.7p · Egress $0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Bảo mật IP LoRA</div>
+          <div class="kpi-val green">0 Byte</div>
+          <div class="kpi-note">Ghi trên ổ host P2P · Stream vào /dev/shm/vault_loras</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Quy mô Hệ thống</div>
+          <div class="kpi-val">15 / 9 / 7</div>
+          <div class="kpi-note">15 bảng PostgreSQL 16 · 9 khối DAG · 7 Tab Web Studio</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PHẦN 1: E2E FLOW ==================== -->
+    <section id="e2e-flow" class="block">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Phần 01 · Bức Tranh Toàn Cảnh</div>
+          <h2>Sơ Đồ Luồng End-to-End (3 Tầng · 8 Trạm · 2 Cổng Duyệt)</h2>
+          <p class="sec-desc">
+            Bấm vào <strong>bất kỳ trạm nào</strong> trên sơ đồ để soi Input / Mô hình AI / Output / Chi phí, hoặc bấm <strong>Mô Phỏng Chạy 1 Tập 20s</strong> để theo dõi gói dữ liệu chảy qua cả 3 tầng hạ tầng.
+          </p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="btn-sim-play" class="btn btn-primary" onclick="simStart()">▶ Mô Phỏng Chạy 1 Tập 20s</button>
+          <button id="btn-sim-pause" class="btn" onclick="simPause()" disabled>⏸ Tạm dừng</button>
+          <button id="btn-sim-reset" class="btn" onclick="simReset()">↺ Đặt lại</button>
+        </div>
+      </div>
+
+      <!-- Telemetry bar -->
+      <div class="telemetry">
+        <div class="tel-cell">
+          <div class="tel-label">Trạng thái mô phỏng</div>
+          <div id="tel-step" class="tel-value" style="color:var(--amber);">Sẵn sàng — bấm Chạy hoặc chọn trạm</div>
+        </div>
+        <div class="tel-cell">
+          <div class="tel-label">Chi phí cộng dồn</div>
+          <div id="tel-cost" class="tel-value" style="color:#34d399;">$0.0000 / tập</div>
+        </div>
+        <div class="tel-cell">
+          <div class="tel-label">Thời gian tích lũy</div>
+          <div id="tel-time" class="tel-value">0s</div>
+        </div>
+        <div class="tel-cell">
+          <div class="tel-label">VRAM A100 đang dùng</div>
+          <div id="tel-vram" class="tel-value" style="color:#60a5fa;">0 / 80 GB</div>
+        </div>
+        <div class="tel-cell">
+          <div class="tel-label">Gói dữ liệu đang chảy (Payload)</div>
+          <div id="tel-payload" class="tel-value" style="font-size:12px; color:#d8b4fe;">Chưa phát</div>
+        </div>
+      </div>
+
+      <!-- Interactive SVG -->
+      <div class="blueprint">
+        <div class="legend-row">
+          <strong style="color:var(--text);">Màu dây nối (Typed Ports):</strong>
+          <span class="leg-item"><i class="leg-bar" style="background:var(--port-text)"></i>Kịch bản / Prompt (text)</span>
+          <span class="leg-item"><i class="leg-bar" style="background:var(--port-style)"></i>Style Pack / LoRA (style)</span>
+          <span class="leg-item"><i class="leg-bar" style="background:var(--port-image)"></i>Ảnh Keyframe / Ref (image)</span>
+          <span class="leg-item"><i class="leg-bar" style="background:var(--port-video)"></i>Video Clip MP4 (video)</span>
+          <span class="leg-item"><i class="leg-bar" style="background:var(--port-audio)"></i>Audio 3 Lớp &amp; .SRT (audio)</span>
+          <span class="leg-item"><i class="leg-bar" style="background:var(--gate-rose)"></i>Cổng Duyệt / Phản hồi Lab</span>
+        </div>
+
+        <svg class="flow-svg" viewBox="0 0 1360 548" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sơ đồ luồng pipeline End-to-End 3 tầng 8 trạm">
+          <defs>
+            <marker id="arr-text" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#a855f7"/></marker>
+            <marker id="arr-style" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981"/></marker>
+            <marker id="arr-image" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#3b82f6"/></marker>
+            <marker id="arr-video" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#f97316"/></marker>
+            <marker id="arr-audio" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#eab308"/></marker>
+            <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#f43f5e"/></marker>
+          </defs>
+
+          <!-- SWIMLANE BACKGROUNDS -->
+          <!-- Lane 1: Web Studio & Human -->
+          <rect x="12" y="12" width="1336" height="156" rx="14" fill="rgba(229,160,75,0.035)" stroke="#2c3549" stroke-dasharray="5 5"/>
+          <text x="28" y="34" fill="#e5a04b" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">TẦNG 1 · NGƯỜI DÙNG &amp; WEB STUDIO (Next.js 15 · React 19 · 7 Tab Tiếng Việt)</text>
+
+          <!-- Lane 2: Control Plane -->
+          <rect x="12" y="184" width="1336" height="168" rx="14" fill="rgba(59,130,246,0.03)" stroke="#2c3549" stroke-dasharray="5 5"/>
+          <text x="28" y="206" fill="#60a5fa" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">TẦNG 2 · CONTROL PLANE (FastAPI · PostgreSQL 16 · DAG Engine · LLM Adapter · FFmpeg · SSH Manager)</text>
+
+          <!-- Lane 3: GPU & Storage -->
+          <rect x="12" y="368" width="1336" height="168" rx="14" fill="rgba(16,185,129,0.035)" stroke="#2c3549" stroke-dasharray="5 5"/>
+          <text x="28" y="390" fill="#34d399" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">TẦNG 3 · INFERENCE GPU &amp; CLOUD STORAGE (Vast.ai A100 80GB ComfyUI · RAM-Disk Vault · Cloudflare R2 Egress $0)</text>
+
+          <!-- ===== EDGES ===== -->
+          <!-- S1 Brief -> S2 Director -->
+          <path id="edge-1-2" class="edge-path anim" stroke="#a855f7" marker-end="url(#arr-text)" d="M 192 98 C 225 98, 215 268, 242 268"/>
+          <!-- Style DB -> S2 Director -->
+          <path id="edge-style-2" class="edge-path anim" stroke="#10b981" marker-end="url(#arr-style)" d="M 192 280 L 242 280"/>
+          <!-- S2 Director -> S3 Keyframe -->
+          <path id="edge-2-3" class="edge-path anim" stroke="#a855f7" marker-end="url(#arr-text)" d="M 332 320 C 332 365, 368 415, 408 432"/>
+          <!-- Style -> S3 Keyframe (RAM-disk LoRA) -->
+          <path id="edge-style-3" class="edge-path" stroke="#10b981" stroke-dasharray="4 4" marker-end="url(#arr-style)" d="M 192 308 C 245 360, 290 456, 408 456"/>
+          <!-- S3 Keyframe -> Gate 1 -->
+          <path id="edge-3-g1" class="edge-path anim" stroke="#3b82f6" marker-end="url(#arr-image)" d="M 505 408 C 505 265, 535 160, 565 118"/>
+          <!-- Gate 1 -> S4 Video -->
+          <path id="edge-g1-4" class="edge-path anim" stroke="#3b82f6" marker-end="url(#arr-image)" d="M 656 144 C 656 260, 625 365, 650 408"/>
+          <!-- S2 -> S4 motion prompt -->
+          <path id="edge-2-4" class="edge-path" stroke="#a855f7" opacity="0.55" marker-end="url(#arr-text)" d="M 426 268 L 580 268 C 618 268, 608 446, 628 446"/>
+          <!-- S4 Video -> Gate 2 -->
+          <path id="edge-4-g2" class="edge-path anim" stroke="#f97316" marker-end="url(#arr-video)" d="M 730 408 C 730 270, 775 160, 800 118"/>
+          <!-- S4 Video -> S5 Audio (MMAudio sync) -->
+          <path id="edge-4-5" class="edge-path anim" stroke="#f97316" marker-end="url(#arr-video)" d="M 808 458 L 856 458"/>
+          <!-- S2 -> S5 narration -->
+          <path id="edge-2-5" class="edge-path" stroke="#a855f7" opacity="0.55" marker-end="url(#arr-text)" d="M 426 248 L 880 248 C 918 248, 922 365, 922 408"/>
+          <!-- Gate 2 -> S6 Editor -->
+          <path id="edge-g2-6" class="edge-path anim" stroke="#f97316" marker-end="url(#arr-video)" d="M 960 98 L 1018 98"/>
+          <!-- S5 Audio -> S6 Editor (via FFmpeg S7) -->
+          <path id="edge-5-7" class="edge-path anim" stroke="#eab308" marker-end="url(#arr-audio)" d="M 960 408 C 960 350, 995 280, 1020 280"/>
+          <!-- S6 Editor -> S7 FFmpeg -->
+          <path id="edge-6-7" class="edge-path anim" stroke="#f97316" marker-end="url(#arr-video)" d="M 1108 144 L 1108 228"/>
+          <!-- S7 FFmpeg -> Export / R2 -->
+          <path id="edge-7-r2" class="edge-path anim" stroke="#10b981" marker-end="url(#arr-style)" d="M 1196 280 C 1222 280, 1226 420, 1244 420"/>
+          <!-- Feedback Loop: S6/Gate2 -> S8 Lab LoRA -> Style DB -->
+          <path id="edge-fb-1" class="edge-path" stroke="#f43f5e" stroke-dasharray="6 5" marker-end="url(#arr-rose)" d="M 1194 98 L 1228 98"/>
+          <path id="edge-fb-2" class="edge-path" stroke="#f43f5e" stroke-dasharray="6 5" d="M 1278 144 L 1278 518 L 108 518 L 108 324" marker-end="url(#arr-rose)"/>
+          <text x="640" y="512" fill="#fda4af" font-size="10.5" font-family="JetBrains Mono, monospace" text-anchor="middle">↺ VÒNG LẶP CẢI TIẾN: Snapshot / Đánh giá 1–5★ → Dataset 50–60 ảnh → Train LoRA (ai-toolkit / musubi-tuner) → AES-256 → Style Pack GOLDEN</text>
+
+          <!-- ===== NODES ===== -->
+          <!-- S1: Kịch bản & Form động -->
+          <g id="node-s1" class="stage-node selected" onclick="selectStage('s1')">
+            <rect class="node-rect" x="30" y="56" width="162" height="86" rx="11" fill="#181d29" stroke="#a855f7" stroke-width="1.6"/>
+            <text x="44" y="76" fill="#d8b4fe" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">BƯỚC 1 · TAB 1</text>
+            <text x="44" y="96" fill="#f1f5f9" font-size="13" font-weight="700">Kịch Bản &amp; Form Động</text>
+            <text x="44" y="114" fill="#9aa6ba" font-size="10.8">brief_schema_json (0% HC)</text>
+            <text x="44" y="129" fill="#a855f7" font-size="10.5" font-family="JetBrains Mono, monospace">38–48 từ · 15–20 giây</text>
+          </g>
+
+          <!-- Style Pack Vault (Control Plane) -->
+          <g id="node-style" class="stage-node" onclick="selectStage('style')">
+            <rect class="node-rect" x="30" y="232" width="162" height="90" rx="11" fill="#181d29" stroke="#10b981" stroke-width="1.6"/>
+            <text x="44" y="252" fill="#6ee7b7" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">KHO IP · POSTGRES + R2</text>
+            <text x="44" y="272" fill="#f1f5f9" font-size="13" font-weight="700">Style Pack &amp; Từ Điển</text>
+            <text x="44" y="290" fill="#9aa6ba" font-size="10.8">Ontology VN→EN + Luật cấm</text>
+            <text x="44" y="306" fill="#34d399" font-size="10.5" font-family="JetBrains Mono, monospace">LoRA AES-256 → RAM-Disk</text>
+          </g>
+
+          <!-- S2: AI Phân Cảnh & Prompt Compiler -->
+          <g id="node-s2" class="stage-node" onclick="selectStage('s2')">
+            <rect class="node-rect" x="244" y="228" width="182" height="92" rx="11" fill="#181d29" stroke="#a855f7" stroke-width="1.6"/>
+            <text x="258" y="248" fill="#d8b4fe" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">BƯỚC 2 · P0_LLM</text>
+            <text x="258" y="268" fill="#f1f5f9" font-size="13" font-weight="700">AI Phân Cảnh &amp; Prompt</text>
+            <text x="258" y="286" fill="#9aa6ba" font-size="10.8">OpenAI gpt-4.1-mini / Gemini</text>
+            <text x="258" y="303" fill="#34d399" font-size="10.5" font-family="JetBrains Mono, monospace">~$0.0046 / tập · 4 cảnh</text>
+          </g>
+
+          <!-- S3: Qwen-Image Keyframe -->
+          <g id="node-s3" class="stage-node" onclick="selectStage('s3')">
+            <rect class="node-rect" x="410" y="408" width="188" height="86" rx="11" fill="#181d29" stroke="#3b82f6" stroke-width="1.6"/>
+            <text x="424" y="428" fill="#93c5fd" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">BƯỚC 3 · P1_IMAGE · A100</text>
+            <text x="424" y="448" fill="#f1f5f9" font-size="13" font-weight="700">Qwen-Image v1 Keyframe</text>
+            <text x="424" y="466" fill="#9aa6ba" font-size="10.8">720×1280 · 20 steps · shift 3.1</text>
+            <text x="424" y="481" fill="#60a5fa" font-size="10.5" font-family="JetBrains Mono, monospace">~96s (4 ảnh) · $0.0267</text>
+          </g>
+
+          <!-- Gate 1 -->
+          <g id="node-g1" class="stage-node" onclick="selectStage('g1')">
+            <rect class="node-rect" x="562" y="58" width="176" height="84" rx="11" fill="#1f1722" stroke="#f43f5e" stroke-width="1.8"/>
+            <text x="576" y="78" fill="#fda4af" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">CỔNG DUYỆT 1 · TAB 3</text>
+            <text x="576" y="98" fill="#f1f5f9" font-size="13" font-weight="700">Duyệt Ảnh Khung Hình</text>
+            <text x="576" y="116" fill="#cbd5e1" font-size="10.8">Vision QA + Con người chốt</text>
+            <text x="576" y="131" fill="#fda4af" font-size="10.3" font-family="JetBrains Mono, monospace">Chặn đốt tiền GPU video</text>
+          </g>
+
+          <!-- S4: Wan 2.2 I2V -->
+          <g id="node-s4" class="stage-node" onclick="selectStage('s4')">
+            <rect class="node-rect" x="628" y="408" width="180" height="86" rx="11" fill="#181d29" stroke="#f97316" stroke-width="1.6"/>
+            <text x="642" y="428" fill="#fdba74" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">BƯỚC 4 · P2_VIDEO · A100</text>
+            <text x="642" y="448" fill="#f1f5f9" font-size="13" font-weight="700">Wan 2.2 14B MoE I2V</text>
+            <text x="642" y="466" fill="#9aa6ba" font-size="10.8">High+Low · LightX2V 4 steps</text>
+            <text x="642" y="481" fill="#fb923c" font-size="10.5" font-family="JetBrains Mono, monospace">228s (4 clip) · $0.0635</text>
+          </g>
+
+          <!-- Gate 2 -->
+          <g id="node-g2" class="stage-node" onclick="selectStage('g2')">
+            <rect class="node-rect" x="784" y="58" width="176" height="84" rx="11" fill="#1f1722" stroke="#f43f5e" stroke-width="1.8"/>
+            <text x="798" y="78" fill="#fda4af" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">CỔNG DUYỆT 2 · TAB 3</text>
+            <text x="798" y="98" fill="#f1f5f9" font-size="13" font-weight="700">Duyệt Video Clip Thô</text>
+            <text x="798" y="116" fill="#cbd5e1" font-size="10.8">Video QA (4 frame) + chọn bản</text>
+            <text x="798" y="131" fill="#fda4af" font-size="10.3" font-family="JetBrains Mono, monospace">Khóa selected_video_render</text>
+          </g>
+
+          <!-- S5: Audio Stack -->
+          <g id="node-s5" class="stage-node" onclick="selectStage('s5')">
+            <rect class="node-rect" x="856" y="408" width="184" height="86" rx="11" fill="#181d29" stroke="#eab308" stroke-width="1.6"/>
+            <text x="870" y="428" fill="#fde047" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">BƯỚC 5 · P3_AUDIO</text>
+            <text x="870" y="448" fill="#f1f5f9" font-size="13" font-weight="700">VieNeu-TTS + MMAudio</text>
+            <text x="870" y="466" fill="#9aa6ba" font-size="10.8">Giọng 48kHz + SFX + .SRT</text>
+            <text x="870" y="481" fill="#facc15" font-size="10.5" font-family="JetBrains Mono, monospace">~15s SFX · $0.0040 / tập</text>
+          </g>
+
+          <!-- S6: LosslessCut Web Editor -->
+          <g id="node-s6" class="stage-node" onclick="selectStage('s6')">
+            <rect class="node-rect" x="1020" y="58" width="174" height="84" rx="11" fill="#181d29" stroke="#e5a04b" stroke-width="1.6"/>
+            <text x="1034" y="78" fill="#f6c47f" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">BƯỚC 6 · TAB 4</text>
+            <text x="1034" y="98" fill="#f1f5f9" font-size="13" font-weight="700">Phòng Dựng LosslessCut</text>
+            <text x="1034" y="116" fill="#9aa6ba" font-size="10.8">Cắt đuôi 0.3s · ◆ I-Frame</text>
+            <text x="1034" y="131" fill="#e5a04b" font-size="10.5" font-family="JetBrains Mono, monospace">Lưới TikTok + Waveform</text>
+          </g>
+
+          <!-- S7: FFmpeg Assembler -->
+          <g id="node-s7" class="stage-node" onclick="selectStage('s7')">
+            <rect class="node-rect" x="1020" y="228" width="176" height="92" rx="11" fill="#181d29" stroke="#e5a04b" stroke-width="1.6"/>
+            <text x="1034" y="248" fill="#f6c47f" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">BƯỚC 7 · P4_FFMPEG</text>
+            <text x="1034" y="268" fill="#f1f5f9" font-size="13" font-weight="700">FFmpeg 3 Chế Độ Xuất</text>
+            <text x="1034" y="286" fill="#9aa6ba" font-size="10.8">Lossless · Smart Cut · Master</text>
+            <text x="1034" y="303" fill="#34d399" font-size="10.5" font-family="JetBrains Mono, monospace">84ms / 2.1s · -14.28 LUFS</text>
+          </g>
+
+          <!-- S8: Lab LoRA -->
+          <g id="node-s8" class="stage-node" onclick="selectStage('s8')">
+            <rect class="node-rect" x="1228" y="58" width="106" height="84" rx="11" fill="#1f1722" stroke="#f43f5e" stroke-width="1.6"/>
+            <text x="1238" y="78" fill="#fda4af" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">TAB 5</text>
+            <text x="1238" y="98" fill="#f1f5f9" font-size="12.5" font-weight="700">Phòng Lab</text>
+            <text x="1238" y="115" fill="#9aa6ba" font-size="10.4">Chấm 1–5★</text>
+            <text x="1238" y="130" fill="#fda4af" font-size="10.1" font-family="JetBrains Mono, monospace">Train LoRA</text>
+          </g>
+
+          <!-- R2 Export -->
+          <g id="node-r2" class="stage-node" onclick="selectStage('r2')">
+            <rect class="node-rect" x="1222" y="408" width="112" height="86" rx="11" fill="#12211c" stroke="#10b981" stroke-width="1.6"/>
+            <text x="1234" y="428" fill="#6ee7b7" font-size="10" font-weight="700" font-family="JetBrains Mono, monospace">R2 VAULT</text>
+            <text x="1234" y="448" fill="#f1f5f9" font-size="12.5" font-weight="700">MP4 Thành Phẩm</text>
+            <text x="1234" y="466" fill="#9aa6ba" font-size="10.4">Presigned URL</text>
+            <text x="1234" y="481" fill="#34d399" font-size="10.2" font-family="JetBrains Mono, monospace">Egress $0</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Stage Inspector -->
+      <div class="inspector" id="stage-inspector">
+        <div class="insp-head">
+          <div>
+            <span id="insp-badge" class="insp-badge">BƯỚC 1 · TAB 1</span>
+            <h3 id="insp-title" style="display:inline-block; margin:0 0 0 10px; font-size:17px;">Kịch Bản &amp; Form Động (0% Hardcode)</h3>
+          </div>
+          <span id="insp-route" class="mono" style="font-size:12px; color:var(--text-muted);">/brief · POST /api/v1/episodes</span>
+        </div>
+        <div class="insp-grid">
+          <div class="insp-col">
+            <h4>Đầu vào (Input)</h4>
+            <div id="insp-in"></div>
+          </div>
+          <div class="insp-col">
+            <h4>Xử lý &amp; AI Model</h4>
+            <div id="insp-proc"></div>
+          </div>
+          <div class="insp-col">
+            <h4>Đầu ra (Output Artifact)</h4>
+            <div id="insp-out"></div>
+          </div>
+          <div class="insp-col">
+            <h4>Thời gian · Chi phí · Bảo mật</h4>
+            <div id="insp-meta"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Real Data Trace: Pilot #1 -->
+      <div class="trace-box">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+          <div>
+            <span class="badge b-amber">Hành Trình Dữ Liệu Thật · Ví Dụ Mẫu DB (0% Hardcode)</span>
+            <h3 style="margin:6px 0 3px; font-size:17px;">Pilot #1: “Đêm trước giờ nổ súng — Đồi A1 (1954)”</h3>
+            <p style="margin:0; font-size:13px; color:var(--text-muted);">
+              Trích nguyên văn từ <code class="inline">seeds/pilot_dien_bien_phu_1954/episode_doi_a1_20s.json</code> &amp; <code class="inline">ontologies.json</code>. Chọn từng cảnh để thấy câu tiếng Việt biến hóa thành prompt, âm thanh và video thật như thế nào.
+            </p>
+          </div>
+          <div style="font-size:12px; color:var(--text-muted); background:var(--bg-elev); border:1px solid var(--border); padding:8px 12px; border-radius:9px;">
+            <strong>Brief động:</strong> Tây Bắc núi rừng · Sương sớm mù dày · Phim 35mm Kodak cổ · <strong>9:16</strong>
+          </div>
+        </div>
+
+        <div class="scene-tabs" id="scene-tabs"></div>
+        <div class="trace-steps" id="trace-steps"></div>
+      </div>
+    </section>
+
+    <!-- ==================== PHẦN 2: 7 MODULES ==================== -->
+    <section id="modules" class="block">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Phần 02 · Giải Phẫu Chuyên Sâu</div>
+          <h2>Chi Tiết 7 Module Cốt Lõi Trong Pipeline</h2>
+          <p class="sec-desc">Chuyển qua từng tab để xem chính xác cách từng module nhận dữ liệu, gọi AI model nào, dùng tham số gì và giải quyết bài toán thực tế nào của phim ngắn Việt Nam.</p>
+        </div>
+      </div>
+
+      <div class="mod-tabs" role="tablist">
+        <button class="mod-tab active" onclick="selectMod('m1', this)">M1 · Kịch Bản &amp; Form Động</button>
+        <button class="mod-tab" onclick="selectMod('m2', this)">M2 · Prompt &amp; Chống Lỗi VN</button>
+        <button class="mod-tab" onclick="selectMod('m3', this)">M3 · Sinh Ảnh Qwen &amp; Cổng 1</button>
+        <button class="mod-tab" onclick="selectMod('m4', this)">M4 · Video Wan 2.2 &amp; Cổng 2</button>
+        <button class="mod-tab" onclick="selectMod('m5', this)">M5 · Âm Thanh 3 Lớp &amp; .SRT</button>
+        <button class="mod-tab" onclick="selectMod('m6', this)">M6 · LosslessCut &amp; FFmpeg</button>
+        <button class="mod-tab" onclick="selectMod('m7', this)">M7 · Lab LoRA &amp; Batch Factory</button>
+      </div>
+
+      <!-- M1 -->
+      <div id="mod-m1" class="mod-panel active">
+        <div class="mini-flow">
+          <div class="mf-step"><small>Đầu vào</small><strong>Ý tưởng VN + Chủ đề (Theme)</strong></div>
+          <span class="mf-arrow">→</span>
+          <div class="mf-step"><small>Form động</small><strong>brief_schema_json tự sinh ô nhập</strong></div>
+          <span class="mf-arrow">→</span>
+          <div class="mf-step"><small>Chia cảnh</small><strong>split_script_into_shots / LLM</strong></div>
+          <span class="mf-arrow">→</span>
+          <div class="mf-step"><small>Đầu ra</small><strong>3–5 Shots chuẩn 15–20s trong DB</strong></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Công thức vàng cho phim ngắn AI Việt Nam</h3>
+            <ul style="margin:6px 0 0; padding-left:18px; color:#d3dced; font-size:13.5px;">
+              <li><strong>Thời lượng chuẩn:</strong> <code class="inline">15–20 giây</code> = <strong>3–4 cảnh × 5 giây</strong> (điểm ngọt ổn định nhất của Wan 2.2 I2V).</li>
+              <li><strong>Nhịp lời dẫn tiếng Việt:</strong> <code class="inline">2.4 – 2.6 từ/giây</code> → tập 20 giây chỉ nên dài <strong>38 – 48 từ</strong> để còn khoảng thở cho SFX &amp; nhạc nền.</li>
+              <li><strong>Chiến lược khung hình (Nhân vật ≤ 20%):</strong> Ưu tiên <em>Extreme Wide</em> (toàn cảnh thiên nhiên), <em>Medium Wide</em> (bóng lưng), <em>Atmospheric Close-up</em> (đạo cụ, đèn dầu, giọt mưa, khói). Hạn chế tối đa cận mặt nói chuyện trực diện để tránh méo mặt.</li>
+            </ul>
+            <div class="callout green">
+              <strong>0% Hardcode Chủ đề:</strong> Không hề có cột SQL hay dòng code nào gắn cứng “Thời chiến” hay “Điện Biên Phủ”. Chủ đề mới (<em>Học đường 90s</em>, <em>Khoa cử Đại Việt</em>, <em>Đời sống miền Tây</em>...) chỉ cần tạo 1 bản ghi <code class="inline">themes</code> mới với <code class="inline">brief_schema_json</code> là Web UI tự sinh form!
+            </div>
+          </div>
+          <div class="card">
+            <h3>Hai chế độ tách kịch bản thành phân cảnh</h3>
+            <p style="font-size:13.5px; color:#d3dced; margin-top:0;">Khối <code class="inline">ai_director</code> trên Bảng Luồng đọc kịch bản + <code class="inline">shot_count</code> (mặc định 4) và hỗ trợ 2 cơ chế:</p>
+            <ol style="margin:0; padding-left:18px; color:#d3dced; font-size:13.2px;">
+              <li><strong>Chế độ Tất định (0đ LLM):</strong> Hàm <code class="inline">split_script_into_shots()</code> tách theo dòng/câu/mệnh đề (fallback theo từ), tự gán chuỗi cỡ cảnh <code class="inline">WIDE → MEDIUM → CLOSE_UP → WIDE</code> và chuyển động máy <code class="inline">SLOW_PAN → DOLLY_IN → STATIC_BREATH → CRANE_UP</code>.</li>
+              <li><strong>Chế độ AI Đạo Diễn (LLM):</strong> <code class="inline">_split_script_with_llm()</code> gọi qua <code class="inline">LLMProviderAdapter</code> (mặc định <strong>OpenAI gpt-4.1-mini</strong>, dự phòng <strong>Gemini</strong>) để phân cảnh giàu điện ảnh hơn; tự fallback an toàn nếu parse lỗi.</li>
+            </ol>
+            <div class="tech-detail">
+              <pre class="code-box"># apps/api/modules/dag_engine/runners.py
+# Khi tập có seeded shots (source_node_id IS NULL) → giữ nguyên
+# Khi sửa kịch bản trên /brief → PATCH /api/v1/episodes/{id}
+# tự đồng bộ ngược vào node_script trên DAG &amp; lan truyền STALE!</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- M2 -->
+      <div id="mod-m2" class="mod-panel">
+        <div class="mini-flow">
+          <div class="mf-step"><small>Bước 1</small><strong>Khớp Từ điển VN→EN (match_ontology)</strong></div>
+          <span class="mf-arrow">→</span>
+          <div class="mf-step"><small>Bước 2</small><strong>Ghép Prompt tất định + Luật cấm</strong></div>
+          <span class="mf-arrow">→</span>
+          <div class="mf-step"><small>Bước 3 (Tùy chọn)</small><strong>LLM tinh chỉnh EN (giữ trigger/neg)</strong></div>
+          <span class="mf-arrow">→</span>
+          <div class="mf-step"><small>Bảo mật IP</small><strong>100% biên dịch phía Server</strong></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Cấu trúc Prompt 3 lớp chuẩn (<code class="inline">DataDrivenPromptCompiler</code>)</h3>
+            <p style="font-size:13.2px; color:#d3dced; margin-top:0;">Prompt gửi xuống GPU <strong>không bao giờ</strong> là bản dịch Google Translate thô. Hệ thống ghép theo công thức cứng để giữ chặt bản sắc Việt Nam:</p>
+            <pre class="code-box">IMAGE PROMPT =
+  [trigger_token]              // vd: vn_dbp1954_style
+  + [shot_type]                // vd: extreme wide shot
+  + [matched en_visual_expansions theo priority &amp; độ dài từ khóa]
+  + [camera_style_en]          // từ visual_config_json
+  + [setting context (dynamic_brief_values)]
+  + "environment-first framing, human presence at most X percent"
+
+VIDEO PROMPT =
+  "[00-05s] [camera_motion], [IMAGE PROMPT], subtle natural atmospheric motion, steady cinematic pacing"
+
+NEGATIVE PROMPT =
+  theme.default_guardrails + negative_base_en + ontology NEGATIVE_GUARDRAIL
+  + matched.negative_terms + "close-up talking face, lip-sync distortion, watermarks"</pre>
+            <div class="tech-detail callout blue" style="margin-top:10px;">
+              <strong>LLM Adapter (ADR-009):</strong> Đang dùng <strong>OpenAI API</strong> (<code class="inline">gpt-4.1-mini</code> / <code class="inline">gpt-4.1</code>, fallback <code class="inline">gpt-4o-mini</code>) cho bước tinh chỉnh EN (~<code class="inline">$0.0046/tập</code>). Giữ sẵn <code class="inline">GeminiRESTAdapter</code> làm phương án dự phòng.
+            </div>
+          </div>
+          <div class="card">
+            <h3>5 “Bệnh kinh niên” của AI với cảnh VN &amp; Cách trị</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Mã lỗi</th><th>Biểu hiện thực tế</th><th>Cách phòng trị trong Pipeline</th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td><span class="badge b-rose">lai_trung_quoc</span></td>
+                    <td>Mái đao cong, đèn lồng đỏ, chữ Hán, quân phục cổ trang TQ.</td>
+                    <td>Chèn <code class="inline">NEGATIVE_GUARDRAIL</code> + Ontology mô tả vật liệu VN + Image LoRA sạch.</td>
+                  </tr>
+                  <tr>
+                    <td><span class="badge b-rose">sai_thoi_ky_1968</span></td>
+                    <td>Vẽ trực thăng Huey, M16, lính Mỹ, rừng dừa Nam Bộ vào năm 1954.</td>
+                    <td>Tách rạch ròi Style Pack theo giai đoạn; khóa từ khóa địa hình Tây Bắc &amp; cấm khí tài 1968.</td>
+                  </tr>
+                  <tr>
+                    <td><span class="badge b-amber">mau_khong_dong_nhat</span></td>
+                    <td>4 cảnh lệch tông sáng/màu khi ghép lại.</td>
+                    <td>Dùng chung ảnh Ref mỏ neo màu + áp chung 1 file <strong>Color LUT (.cube)</strong> &amp; hạt phim 35mm ở FFmpeg.</td>
+                  </tr>
+                  <tr>
+                    <td><span class="badge b-amber">phu_de_sai_dau_vn</span></td>
+                    <td>ASR nghe lại giọng TTS dễ sai tên riêng (Mường Thanh, Hoàng Cầm).</td>
+                    <td>Dùng <strong>Forced Alignment</strong> khớp văn bản gốc với file WAV → 0% sai chính tả.</td>
+                  </tr>
+                  <tr>
+                    <td><span class="badge b-blue">chu_bi_tiktok_che</span></td>
+                    <td>Chữ sát đáy hoặc sát phải bị nút tim/comment TikTok che.</td>
+                    <td>Khóa phụ đề trong <strong>Safe Zone 9:16</strong> (<code class="inline">MarginV &gt;= 75px</code>, né 15% đáy &amp; phải dưới).</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- M3 -->
+      <div id="mod-m3" class="mod-panel">
+        <div class="mini-flow">
+          <div class="mf-step"><small>Triết lý</small><strong>Keyframe-First I2V (Duyệt ảnh trước video)</strong></div>
+          <span class="mf-arrow">→</span>
+          <div class="mf-step"><small>Model + LoRA</small><strong>Qwen-Image v1 FP8 + RAM-Disk LoRA</strong></div>
+          <span class="mf-arrow">→</span>
+          <div class="mf-step"><small>Ảnh Ref</small><strong>Tự tải R2 → upload ComfyUI /upload/image</strong></div>
+          <span class="mf-arrow">→</span>
+          <div class="mf-step"><small>Chốt người</small><strong>Vision QA + Cổng Duyệt 1</strong></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Giải phẫu Workflow <code class="inline">qwen_image_keyframe_api.json</code></h3>
+            <ul style="margin:6px 0 0; padding-left:18px; font-size:13.2px; color:#d3dced;">
+              <li><strong>UNET Base:</strong> <code class="inline">qwen_image_fp8_e4m3fn.safetensors</code> (~20 GB, Apache-2.0 — <em>chỉ dùng v1 gốc, KHÔNG dùng v2.1+ Research License</em>).</li>
+              <li><strong>LoRA Bí mật:</strong> <code class="inline">LoraLoaderModelOnly</code> đọc từ <code class="inline">/dev/shm/vault_loras</code> — tự động <em>bypass sạch</em> nếu chưa gắn LoRA.</li>
+              <li><strong>Sampling:</strong> <code class="inline">ModelSamplingAuraFlow (shift=3.1)</code> + <code class="inline">KSampler</code> (<code class="inline">steps=20</code>, <code class="inline">cfg=4.0</code>, <code class="inline">euler/simple</code>, <code class="inline">denoise=1.0</code>, <code class="inline">base_seed=420000</code>).</li>
+              <li><strong>Text Encoder &amp; VAE:</strong> <code class="inline">qwen_2.5_vl_7b_fp8_scaled.safetensors</code> (7.0 GB) + <code class="inline">qwen_image_vae.safetensors</code> (0.3 GB).</li>
+              <li><strong>Ảnh Ref tùy chọn:</strong> <code class="inline">LoadImage → VAEEncode</code>; backend tự tải file <code class="inline">ref_r2</code> từ R2 vault về đĩa tạm rồi upload lên ComfyUI; tự bypass khi rỗng.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Tốc độ thực tế, Cổng Duyệt 1 &amp; Cache cấp cảnh</h3>
+            <div class="grid-2" style="margin-bottom:10px;">
+              <div style="background:var(--bg-elev); border:1px solid var(--border-soft); border-radius:9px; padding:10px;">
+                <div class="tel-label">Frame 1 (Cold)</div>
+                <div class="mono" style="font-size:18px; color:var(--amber); font-weight:700;">97.99s</div>
+                <div style="font-size:11.5px; color:var(--text-dim);">Nạp model vào VRAM A100</div>
+              </div>
+              <div style="background:var(--bg-elev); border:1px solid var(--border-soft); border-radius:9px; padding:10px;">
+                <div class="tel-label">Frame 2–4 (Warm)</div>
+                <div class="mono" style="font-size:18px; color:#34d399; font-weight:700;">22.5–27.3s</div>
+                <div style="font-size:11.5px; color:var(--text-dim);">~$0.0267 / tập 4 ảnh (720×1280)</div>
+              </div>
+            </div>
+            <p style="font-size:13px; color:#d3dced; margin:0 0 8px;"><strong>Tại sao phải qua Cổng Duyệt 1?</strong> Tạo ảnh rẻ hơn quay video 2.4× và sửa nhanh gấp đôi. Bấm nút <strong>“Chạy tới Cổng 1”</strong> (<code class="inline">stop_after_phase="P1_IMAGE"</code>) để dừng duyệt trước khi đốt GPU video.</p>
+            <div class="tech-detail callout">
+              <strong>An toàn khi chạy nhiều nhánh song song:</strong> Cổng Duyệt 1 khóa bản ghi theo cặp <code class="inline">(source_node_id, shot_index)</code> để 2 nhánh cùng có Cảnh 1 không bao giờ ghi đè ảnh duyệt của nhau. Đổi <code class="inline">selected_keyframe_render_id</code> tự đánh dấu <code class="inline">STALE</code> cho nhánh video con và broadcast WS.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- M4 -->
+      <div id="mod-m4" class="mod-panel">
+        <div class="mini-flow">
+          <div class="mf-step"><small>Đầu vào</small><strong>Ảnh Keyframe đã duyệt + Prompt chuyển động</strong></div>
+          <span class="mf-arrow">→</span>
+          <div class="mf-step"><small>Chuyên gia 1</small><strong>High-Noise 14B (Bước 0→2)</strong></div>
+          <span class="mf-arrow">→</span>
+          <div class="mf-step"><small>Chuyên gia 2</small><strong>Low-Noise 14B (Bước 2→4)</strong></div>
+          <span class="mf-arrow">→</span>
+          <div class="mf-step"><small>Đầu ra</small><strong>MP4 480×832 · 81f @ 16fps (~5.06s)</strong></div>
+        </div>
+
+        <div class="moe-box">
+          <div class="moe-card" style="border-top:3px solid #f97316;">
+            <span class="badge b-orange">CHUYÊN GIA 1 · HIGH-NOISE</span>
+            <h4 style="margin:8px 0 6px;">Dựng Bố Cục &amp; Chuyển Động Lớn</h4>
+            <ul style="margin:0; padding-left:16px; font-size:12.8px; color:#d3dced;">
+              <li>Model: <code class="inline">wan2.2_i2v_high_noise_14B_fp8_scaled</code> (<strong>13.3 GB</strong>)</li>
+              <li>Tăng tốc: <code class="inline">lightx2v_4steps_lora_v1_high_noise</code> (1.14 GB)</li>
+              <li>Optional Video LoRA VN (node 18 — tự bypass nếu rỗng)</li>
+              <li><code class="inline">ModelSamplingSD3 (shift=5.0)</code></li>
+              <li><code class="inline">KSamplerAdvanced</code>: bước <strong>0 → 2</strong>, <code class="inline">cfg=1.0</code>, <code class="inline">add_noise=enable</code>, giữ <code class="inline">leftover_noise</code></li>
+            </ul>
+          </div>
+          <div class="moe-mid">⟶</div>
+          <div class="moe-card" style="border-top:3px solid #fb923c;">
+            <span class="badge b-amber">CHUYÊN GIA 2 · LOW-NOISE</span>
+            <h4 style="margin:8px 0 6px;">Làm Nét Chi Tiết &amp; Độ Mượt Khung Hình</h4>
+            <ul style="margin:0; padding-left:16px; font-size:12.8px; color:#d3dced;">
+              <li>Model: <code class="inline">wan2.2_i2v_low_noise_14B_fp8_scaled</code> (<strong>13.3 GB</strong>)</li>
+              <li>Tăng tốc: <code class="inline">lightx2v_4steps_lora_v1_low_noise</code> (1.14 GB)</li>
+              <li>Optional Video LoRA VN (node 19 — tự bypass nếu rỗng)</li>
+              <li><code class="inline">ModelSamplingSD3 (shift=5.0)</code></li>
+              <li><code class="inline">KSamplerAdvanced</code>: bước <strong>2 → 4</strong>, <code class="inline">add_noise=disable</code> → <code class="inline">VAEDecode (wan_2.1_vae)</code></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Số đo thực tế (4 clip × 5.06s = 20.24s video thô)</h3>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Cảnh</th><th>Thời gian A100</th><th>Chi phí</th><th>Ghi chú</th></tr></thead>
+                <tbody>
+                  <tr><td>Clip 1 (00–05s)</td><td class="mono">74.81s</td><td class="mono">$0.0208</td><td>Bao gồm nạp nhánh đầu</td></tr>
+                  <tr><td>Clip 2 (05–10s)</td><td class="mono">49.00s</td><td class="mono">$0.0137</td><td>Warm VRAM</td></tr>
+                  <tr><td>Clip 3 (10–15s)</td><td class="mono">52.82s</td><td class="mono">$0.0147</td><td>Warm VRAM</td></tr>
+                  <tr><td>Clip 4 (15–20s)</td><td class="mono">51.37s</td><td class="mono">$0.0143</td><td>Warm VRAM</td></tr>
+                  <tr><td><strong>Tổng 4 clip</strong></td><td class="mono"><strong>228.0s (~3.8p)</strong></td><td class="mono" style="color:#34d399;"><strong>$0.0635</strong></td><td>Text Encoder: <code class="inline">umt5_xxl_fp8</code> (6.3 GB)</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Video QA &amp; Cổng Duyệt 2</h3>
+            <p style="font-size:13.2px; color:#d3dced; margin-top:0;">
+              Sau khi sinh clip MP4, <code class="inline">CulturalVisionVideoQA</code> chấm điểm <code class="inline">1–5</code>, trả <code class="inline">passed</code>, <code class="inline">failure_tags</code> và gợi ý sửa prompt EN:
+            </p>
+            <ul style="margin:0; padding-left:18px; font-size:13px; color:#d3dced;">
+              <li><strong>Với OpenAI Adapter (hiện hành):</strong> dùng FFmpeg tự tách <strong>4 khung hình JPEG đại diện</strong> để đánh giá trực quan.</li>
+              <li><strong>Với Gemini Adapter (dự phòng):</strong> đọc trực tiếp video MP4 gốc.</li>
+            </ul>
+            <div class="callout">
+              <strong>Lưu ý thực chiến:</strong> Video AI 5s hay méo nhẹ ở <code class="inline">0.3–0.6s</code> cuối — KHÔNG cần render lại! Cứ duyệt qua Cổng 2 và cắt tỉa tự động <code class="inline">0.3s</code> đuôi ở Phòng Dựng LosslessCut (M6).
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- M5 -->
+      <div id="mod-m5" class="mod-panel">
+        <div class="mini-flow">
+          <div class="mf-step"><small>Lớp 1 · Giọng đọc</small><strong>VieNeu-TTS v3 Turbo (48kHz VN)</strong></div>
+          <span class="mf-arrow">+</span>
+          <div class="mf-step"><small>Lớp 2 · Hiện trường</small><strong>MMAudio Large 44k v2 (theo từng clip)</strong></div>
+          <span class="mf-arrow">+</span>
+          <div class="mf-step"><small>Lớp 3 · Nhạc &amp; Chữ</small><strong>BGM (Auto-Ducking) + .SRT Forced Align</strong></div>
+          <span class="mf-arrow">→</span>
+          <div class="mf-step"><small>Chuẩn đầu ra</small><strong>Hòa âm -14.0 LUFS</strong></div>
+        </div>
+        <div class="grid-3">
+          <div class="card">
+            <span class="badge b-amber">LỚP 1 · GIỌNG ĐỌC (VO)</span>
+            <h3 style="margin-top:8px;">VieNeu-TTS v3 Turbo</h3>
+            <p style="font-size:13px; color:#d3dced;">Model tiếng Việt <strong>Apache-2.0 (1.5 GB)</strong>, tần số mẫu <strong>48 kHz</strong>, hỗ trợ 3 miền Bắc – Trung – Nam. Giọng đọc được lấy động từ dây <code class="inline">in_style</code> (không hardcode giọng mặc định).</p>
+            <div class="callout green" style="font-size:12.2px;">Chạy ONNX cực mượt ngay trên CPU/Mac (<strong>$0 GPU</strong>, venv riêng tránh xung đột transformers với ComfyUI) hoặc gọi <code class="inline">vieneu_tts_v3_api.json</code> qua ComfyUI.</div>
+          </div>
+          <div class="card">
+            <span class="badge b-orange">LỚP 2 · TIẾNG ĐỘNG (SFX)</span>
+            <h3 style="margin-top:8px;">MMAudio Large 44k v2</h3>
+            <p style="font-size:13px; color:#d3dced;">Model <strong>MIT (2.0 GB)</strong> đọc thẳng khung hình video MP4 qua <code class="inline">VHS_LoadVideo</code> để sinh tiếng gió, bước chân, đèn dầu, pháo xa khớp chuyển động thật (<code class="inline">steps=25</code>, <code class="inline">cfg=4.5</code>).</p>
+            <p class="tech-detail" style="font-size:12.2px; color:var(--text-muted); margin-bottom:0;">Backend chạy live <code class="inline">mmaudio_sfx_api.json</code> riêng cho <strong>từng clip</strong> đúng thời lượng riêng rồi ghép slot bằng <code class="inline">_assemble_per_slot_audio_ffmpeg</code> (~15s, <strong>$0.0040/tập</strong>).</p>
+          </div>
+          <div class="card">
+            <span class="badge b-purple">LỚP 3 · NHẠC NỀN &amp; PHỤ ĐỀ</span>
+            <h3 style="margin-top:8px;">BGM &amp; Forced Alignment .SRT</h3>
+            <p style="font-size:13px; color:#d3dced;">Nhạc nền bản quyền sạch (tùy chọn bật/tắt hoặc thay file ngoài) tự hạ xuống <strong>-18 dB</strong> khi có giọng đọc nhờ <code class="inline">sidechaincompress</code>.</p>
+            <p style="font-size:12.8px; color:#d3dced;">Phụ đề <code class="inline">.SRT</code> sinh bằng <strong>Forced Alignment</strong> — khớp trực tiếp kịch bản gốc đã duyệt với WAV của VieNeu-TTS → <strong>0% sai dấu tiếng Việt &amp; tên riêng lịch sử</strong>.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- M6 -->
+      <div id="mod-m6" class="mod-panel">
+        <p style="font-size:13.5px; color:var(--text-muted); margin-top:0;">
+          Lấy cảm hứng UX từ <strong>LosslessCut</strong> nhưng <strong>tái thiết kế 100% Clean-room trên nền Web (React + FastAPI + FFmpeg/FFprobe)</strong> để không dính giấy phép GPL-2.0. Phím tắt chuẩn: <code class="inline">Space</code> Phát/Dừng · <code class="inline">I</code> Điểm Vào · <code class="inline">O</code> Điểm Ra · <code class="inline">←/→</code> Bước 0.1s (giữ <code class="inline">Shift</code> = 0.04s).
+        </p>
+
+        <!-- Clean visual mockup of 4-zone editor -->
+        <div class="lc-mock">
+          <div class="lc-grid">
+            <div class="lc-pane">
+              <strong style="color:var(--amber);">1. Phân Đoạn (Non-destructive)</strong>
+              <div style="margin-top:6px; display:flex; flex-direction:column; gap:4px; color:#d3dced;">
+                <div>■ Đoạn 1 (4.7s) <span class="badge b-green">Giữ</span> [↑][↓]</div>
+                <div>■ Đoạn 2 (4.8s) <span class="badge b-green">Giữ</span> [↑][↓]</div>
+                <div>■ Đoạn 3 (4.6s) <span class="badge b-green">Giữ</span> [↑][↓]</div>
+                <div>■ Đoạn 4 (4.7s) <span class="badge b-amber">Tỉa 0.3s cuối</span></div>
+              </div>
+            </div>
+            <div class="lc-pane" style="text-align:center;">
+              <strong style="color:var(--amber);">2. Khung Xem Trước + Lưới TikTok 9:16</strong>
+              <div style="margin:6px auto; width:82px; height:102px; border:1px dashed var(--amber); border-radius:6px; background:linear-gradient(180deg,#1c212e,#2f2419); position:relative; display:grid; place-items:center; font-size:10px; color:#f6c47f;">
+                Safe Zone
+                <span style="position:absolute; bottom:10px; left:6px; right:14px; font-size:8px; background:rgba(0,0,0,0.65); padding:2px; border-radius:3px; color:#fff;">Phụ đề VN ≥75px</span>
+              </div>
+              <span style="color:var(--text-muted); font-size:10.5px;">[◀ -0.2s] [▶] [+0.2s ▶] [I] [O] [✂ Tách] [📷 Chụp Ref]</span>
+            </div>
+            <div class="lc-pane">
+              <strong style="color:var(--amber);">3. Quản Lý Luồng (streams_json)</strong>
+              <div style="margin-top:6px; color:#d3dced; line-height:1.7;">
+                ☑ Video H.264 gốc (Wan 2.2)<br/>
+                ☑ Audio 1 · Lời dẫn VieNeu-TTS<br/>
+                ☑ Audio 2 · SFX MMAudio<br/>
+                ☑ Audio 3 · Nhạc nền (-18dB duck)<br/>
+                ☑ Phụ đề VN (.SRT Forced Align)
+              </div>
+            </div>
+          </div>
+          <div class="lc-timeline">
+            <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted);">
+              <span><strong style="color:var(--amber);">4. Timeline Zoom 1.0× – 4.0×</strong> · ◆ I-Frame (ffprobe) · Hít I-Frame · Sóng âm PCM 8kHz</span>
+              <span class="mono">Giữ 4 đoạn · 18.8s / 20s</span>
+            </div>
+            <div class="tl-bars">
+              <div class="tl-seg"><span>◆ Đoạn 1</span><span class="tl-trim"></span></div>
+              <div class="tl-seg"><span>◆ Đoạn 2</span><span class="tl-trim"></span></div>
+              <div class="tl-seg"><span>◆ Đoạn 3</span><span class="tl-trim"></span></div>
+              <div class="tl-seg"><span>◆ Đoạn 4</span><span class="tl-trim"></span></div>
+            </div>
+            <div style="font-family:var(--font-mono); font-size:11px; color:#34d399; letter-spacing:1px; overflow:hidden; white-space:nowrap;">▁▃▆█▅▂▃▇█▆▃▁▂▆█▇▅▃▁▄▇█▅▃▂▄▆█▇▅▃▂▁▂▅▇█▄▂▁▃▆█▅▃▁▂▄▆█▆▃▁▂▆█▇▅▃▁▄▇█▅▃▂</div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <span class="badge b-green">CHẾ ĐỘ 1 · LOSSLESS</span>
+            <h3 style="margin-top:8px;">Xuất Siêu Tốc (~84 ms)</h3>
+            <p style="font-size:13px; color:#d3dced;">Dùng <code class="inline">-c:v copy</code> không nén lại, giữ 100% chất lượng gốc. Phù hợp khi tỉa đoạn thừa, đảo thứ tự cảnh làm Hook TikTok, hoặc nhúng soft-sub <code class="inline">mov_text</code>.</p>
+          </div>
+          <div class="card">
+            <span class="badge b-blue">CHẾ ĐỘ 2 · SMART_CUT</span>
+            <h3 style="margin-top:8px;">Cắt Chính Xác Từng Frame</h3>
+            <p style="font-size:13px; color:#d3dced;">Tự động kích hoạt khi điểm cắt lệch mốc <strong>◆ I-Frame</strong> của <code class="inline">ffprobe</code>: chỉ re-encode đúng phần biên ~0.5s để không giật hình, giữ nguyên thân clip.</p>
+          </div>
+          <div class="card">
+            <span class="badge b-amber">CHẾ ĐỘ 3 · MASTER_RENDER</span>
+            <h3 style="margin-top:8px;">Hoàn Thiện Điện Ảnh (~2.1s)</h3>
+            <p style="font-size:13px; color:#d3dced;">Áp <strong>Color LUT .cube + hạt phim 35mm</strong>, đổi tỷ lệ nền mờ thông minh (<code class="inline">9:16 ↔ 16:9 ↔ 1:1</code>), đốt phụ đề <code class="inline">MarginV=75</code>, sidechain ducking BGM &amp; 2-pass <code class="inline">loudnorm -14.0 LUFS</code> (thực tế đạt <strong>-14.28 LUFS</strong>).</p>
+          </div>
+        </div>
+        <div class="tech-detail">
+          <pre class="code-box"># Master Render Filter Graph (Live FFmpeg Console trong Tab 4)
+[0:v]lut3d=kodak_35mm_warm_1954.cube:interp=trilinear,noise=alls=8:allf=t+u,
+     subtitles=tap01.srt:force_style='FontName=Merriweather,FontSize=20,MarginV=75'[vout];
+[3:a][1:a]sidechaincompress=threshold=0.02:ratio=6:attack=20:release=250[bgm_duck];
+[1:a][2:a][bgm_duck]amix=inputs=3:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[aout]
+# + Nút 📷 Snapshot-to-Ref: trích PNG gốc tại playhead → lưu thẳng vào REF_SCENE hoặc Dataset LoRA!</pre>
+        </div>
+      </div>
+
+      <!-- M7 -->
+      <div id="mod-m7" class="mod-panel">
+        <div class="mini-flow">
+          <div class="mf-step"><small>Đánh giá</small><strong>Chấm 1–5★ + Gắn thẻ lỗi + Tick Dataset</strong></div>
+          <span class="mf-arrow">→</span>
+          <div class="mf-step"><small>Tự gắn nhãn</small><strong>Auto-Caption kèm trigger_token</strong></div>
+          <span class="mf-arrow">→</span>
+          <div class="mf-step"><small>Train A100</small><strong>ai-toolkit (Ảnh) / musubi-tuner (Video)</strong></div>
+          <span class="mf-arrow">→</span>
+          <div class="mf-step"><small>Đóng băng &amp; Nhân bản</small><strong>Chốt GOLDEN → Batch 10–20 tập</strong></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Phòng Lab Tinh Chỉnh &amp; Train LoRA 1-Click (Tab 5 <code class="inline">/lab</code>)</h3>
+            <ul style="margin:6px 0 0; padding-left:18px; font-size:13.2px; color:#d3dced;">
+              <li><strong>Từ điển Văn hóa (Ontology Editor):</strong> Thêm, bật/tắt, xóa ánh xạ VN→EN và luật cấm ngay trên Web UI.</li>
+              <li><strong>Đánh giá chất lượng:</strong> Chấm 1–5★, thống kê điểm trung bình &amp; gom ứng viên Dataset (khuyến nghị <strong>50–60 ảnh tư liệu sạch</strong>).</li>
+              <li><strong>Cấu hình <code class="inline">ai-toolkit</code> tự động cho Qwen-Image:</strong> <code class="inline">arch: qwen_image</code>, <code class="inline">qfloat8</code>, <code class="inline">rank=16</code>, <code class="inline">alpha=16</code>, <code class="inline">lr=1e-4</code>, <code class="inline">600 steps</code>, <code class="inline">res=[768]</code> (~20 phút trên A100 80GB).</li>
+              <li><strong>Bảo mật đầu ra:</strong> File LoRA xuất thẳng vào <code class="inline">/dev/shm/vault_loras</code> → mã hóa <strong>AES-256-GCM</strong> đẩy lên R2 Vault với <code class="inline">is_secret_ip=True</code> (che <code class="inline">r2_key</code> ở API).</li>
+              <li><strong>Biểu đồ SVG Loss Curve</strong> &amp; nút <strong>Chốt Bản Chuẩn (<code class="inline">GOLDEN</code>)</strong>.</li>
+            </ul>
+            <div class="callout green" style="font-size:12.4px;">
+              <strong>Trạng thái Pilot #1:</strong> Đã đóng gói sẵn bộ <strong>55 ảnh tư liệu sạch + Auto-Caption</strong> tại R2 <code class="inline">datasets/vn-dien-bien-phu-1954/v0.1-alpha/dataset_v01.tar.gz</code>, sẵn sàng train <code class="inline">Image LoRA v0.1</code> để khóa chuẩn dáng <em>mũ nan vòm tròn</em> (trị hiện tượng trôi nhẹ sang nón lá ở model gốc).
+            </div>
+          </div>
+          <div class="card">
+            <h3>Nhà Máy Sản Xuất Hàng Loạt (Tab 7 <code class="inline">/batch</code>)</h3>
+            <p style="font-size:13.2px; color:#d3dced; margin-top:0;">Khi một Style Pack đạt chuẩn <strong>GOLDEN</strong>, đội ngũ chỉ cần nhập danh sách ý tưởng để sản xuất cả series:</p>
+            <ul style="margin:0; padding-left:18px; font-size:13.2px; color:#d3dced;">
+              <li><strong>Tạo lô 1–20 tập/lần</strong> (<code class="inline">POST /series/{id}/episodes/batch-create</code>), tự kiểm định <code class="inline">dynamic_brief_values</code> theo <code class="inline">brief_schema_json</code>.</li>
+              <li><strong>Gom pha thực sự ở cấp lô:</strong> Chạy toàn bộ <code class="inline">P0_LLM</code> của cả 10 tập → toàn bộ <code class="inline">P1_IMAGE</code> → toàn bộ <code class="inline">P2_VIDEO</code> → <code class="inline">P3_AUDIO</code> → <code class="inline">P4_FFMPEG</code> (không phải bật tắt model lặp lại!).</li>
+              <li>Hỗ trợ 2 chế độ: <code class="inline">KEYFRAME_ONLY</code> (chỉ sinh ảnh để duyệt nhanh Cổng 1) hoặc <code class="inline">FULL_PIPELINE</code> (chạy đêm xong tự kích hoạt <strong>Auto-Idle Stop</strong> xóa RAM-Disk &amp; dừng GPU).</li>
+              <li>Có sẵn Modal tạo <strong>Chủ đề (Theme) + Style Pack mới</strong> trực tiếp trên Web UI — 0 dòng code!</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PHẦN 3: DAG ENGINE ==================== -->
+    <section id="dag-engine" class="block">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Phần 03 · Trái Tim Điều Phối</div>
+          <h2>Động Cơ DAG Node Graph Dataflow (Kiểu ComfyUI Tinh Gọn)</h2>
+          <p class="sec-desc">Ẩn hoàn toàn tầng kỹ thuật rối rắm (KSampler, Latent, CLIP, VAE) — gói gọn 1 tập phim trong <strong>9 khối sáng tạo trực quan</strong> và <strong>5 màu cổng định kiểu</strong>. Mỗi khối nhận Input thật từ dây nối, chạy độc lập và truyền Output sang khối tiếp theo.</p>
+        </div>
+      </div>
+
+      <!-- 5 Typed Ports -->
+      <div class="grid-4" style="grid-template-columns:repeat(5,1fr); margin-bottom:16px;" id="port-cards-wrap"></div>
+
+      <!-- 9 Node Catalog Table -->
+      <div class="card" style="margin-bottom:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h3 style="margin:0;">Danh mục 9 Khối Sáng Tạo Chuẩn (<code class="inline">apps/api/modules/dag_engine/catalog.py</code>)</h3>
+          <span style="font-size:12px; color:var(--text-muted);">Ký hiệu <strong>*</strong> = cổng bắt buộc · <strong>Fan-In</strong> = nhận nhiều dây cùng lúc</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Nhóm</th><th>Khối (<code class="inline">node_type</code>)</th><th>Pha thực thi</th><th>Cổng Vào (Inputs)</th><th>Cổng Ra (Outputs)</th><th>Runner Backend</th></tr></thead>
+            <tbody id="catalog-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 3 DAG Topology Templates Switcher -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+          <div>
+            <h3 style="margin:0;">3 Mẫu Đồ Thị Sáng Tạo Phổ Biến (Fan-Out / Fan-In)</h3>
+            <p style="margin:2px 0 0; font-size:12.8px; color:var(--text-muted);">Nhờ kiểm định <code class="inline">data_kind</code> và hỗ trợ nối nhiều dây (<code class="inline">allow_multiple=True</code>), cùng 1 hệ thống đáp ứng linh hoạt cả 3 nhu cầu:</p>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button id="dag-tpl-1" class="btn btn-primary" onclick="renderDagTemplate(1)">Mẫu 1 · Phim 20s Chuẩn (8 khối)</button>
+            <button id="dag-tpl-2" class="btn" onclick="renderDagTemplate(2)">Mẫu 2 · Rẽ Nhánh Song Song</button>
+            <button id="dag-tpl-3" class="btn" onclick="renderDagTemplate(3)">Mẫu 3 · Test Nhanh LoRA (4 khối)</button>
+          </div>
+        </div>
+        <div class="blueprint" style="padding:12px;">
+          <svg id="dag-tpl-svg" class="flow-svg" style="min-width:860px;" viewBox="0 0 1120 265" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+        <p id="dag-tpl-desc" style="margin:10px 0 0; font-size:13px; color:#d3dced;"></p>
+      </div>
+
+      <!-- 5 Core Mechanisms -->
+      <div class="grid-3" style="margin-top:14px;">
+        <div class="card">
+          <span class="badge b-purple">01 · LAZY UPSTREAM</span>
+          <h4 style="margin:8px 0 5px;">Kéo chạy ngược đệ quy</h4>
+          <p style="font-size:12.8px; color:#d3dced; margin:0;">Bấm chạy riêng bất kỳ khối nào, engine tự duyệt tô-pô để chạy các khối cha chưa có Output hoặc đang <code class="inline">STALE</code> trước rồi mới thực thi khối hiện tại.</p>
+        </div>
+        <div class="card">
+          <span class="badge b-green">02 · CACHE SHA-256 2 TẦNG</span>
+          <h4 style="margin:8px 0 5px;"><code class="inline">input_hash</code> + <code class="inline">shotHash</code></h4>
+          <p style="font-size:12.8px; color:#d3dced; margin:0;">Trùng mã băm đầu vào → dùng lại Output (<strong>0đ GPU</strong>). Cache mịn cấp cảnh giữ nguyên 3 cảnh đã xong nếu cảnh 4 lỗi (<code class="inline">PartialNodeExecutionError</code>).</p>
+        </div>
+        <div class="card">
+          <span class="badge b-amber">03 · LAN TRUYỀN STALE (BFS)</span>
+          <h4 style="margin:8px 0 5px;">Báo chính xác nhánh cần chạy lại</h4>
+          <p style="font-size:12.8px; color:#d3dced; margin:0;">Sửa cấu hình hoặc đổi dây nối khối cha → BFS tự gắn cờ <code class="inline">STALE</code> xuống mọi khối con phía sau, đồng thời giữ nguyên <code class="inline">ERROR</code>/<code class="inline">error_vi</code> ở các khối đang lỗi.</p>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:14px;">
+        <div class="card">
+          <span class="badge b-blue">04 · GOM PHA GPU &amp; CÔ LẬP LỖI</span>
+          <h4 style="margin:8px 0 5px;"><code class="inline">P0_LLM → P1_IMAGE → P2_VIDEO → P3_AUDIO → P4_FFMPEG</code></h4>
+          <p style="font-size:12.8px; color:#d3dced; margin:0;">Khi bấm <code class="inline">run-all</code>, executor gom toàn bộ khối cùng pha để không đổi qua lại giữa CPU/LLM/GPU. Có <code class="inline">asyncio.Lock</code> chống chạy đè theo từng tập, cô lập lỗi theo nhánh độc lập, và hỗ trợ <code class="inline">stop_after_phase</code> dừng tại Cổng Duyệt 1.</p>
+        </div>
+        <div class="card">
+          <span class="badge b-orange">05 · CHỐNG NỐI SAI &amp; WEBSOCKET</span>
+          <h4 style="margin:8px 0 5px;">Kiểm định <code class="inline">data_kind</code> + Real-time <code class="inline">/ws/episodes/{id}</code></h4>
+          <p style="font-size:12.8px; color:#d3dced; margin:0;">Chặn nối sai màu cổng, chặn chu trình (cycle) ngay trên trình duyệt, chặn nối thô <code class="inline">script.out_script → gen_keyframe.in_prompt</code>. WebSocket tự reconnect theo exponential backoff + heartbeat <code class="inline">"ping"</code> 25s làm sáng dây <code class="inline">.wire-running</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PHẦN 4: MODELS, GPU, R2 & COST ==================== -->
+    <section id="models-gpu" class="block">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Phần 04 · Hạ Tầng &amp; Kinh Tế</div>
+          <h2>Hệ Sinh Thái AI Models, GPU Vast.ai A100 80GB, R2 &amp; Chi Phí</h2>
+          <p class="sec-desc">Vì sao chọn self-host trên <strong>A100 80GB</strong> thay vì gọi API video thương mại? Không bị chặn kiểm duyệt cảnh lịch sử/chiến tranh, nạp được LoRA Việt Nam độc quyền và <strong>rẻ hơn 60–240 lần</strong>.</p>
+        </div>
+      </div>
+
+      <!-- VRAM 80GB Bar -->
+      <div class="card" style="margin-bottom:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <h3 style="margin:0;">Quy hoạch 80 GB VRAM: Chiến lược “Zero-Swap Residency”</h3>
+          <span class="badge b-green">Giữ nóng đồng thời ~60–64 / 80 GB VRAM · Không phải xả/nạp liên tục</span>
+        </div>
+        <div class="bar-track" aria-label="Phân bổ 80GB VRAM trên A100">
+          <div class="bar-seg" style="width:25%; background:#3b82f6;" title="Qwen-Image v1 FP8: ~20 GB">Qwen-Image ~20GB</div>
+          <div class="bar-seg" style="width:33.25%; background:#f97316;" title="Wan 2.2 A14B MoE High+Low FP8: ~26.6 GB">Wan 2.2 High+Low 26.6GB</div>
+          <div class="bar-seg" style="width:17.25%; background:#a855f7;" title="Text Encoders (Qwen2.5-VL + UMT5-XXL) + VAEs: ~13.8 GB">TE + VAE 13.8GB</div>
+          <div class="bar-seg" style="width:4.5%; background:#eab308;" title="VieNeu-TTS v3 + MMAudio: ~3.5 GB">Audio</div>
+          <div class="bar-seg" style="width:20%; background:#232c3d; color:#cbd5e1;" title="Vùng đệm Activation &amp; Headroom chống OOM: ~16 GB">Headroom ~16GB</div>
+        </div>
+        <div class="legend-row" style="margin-bottom:0;">
+          <span class="leg-item"><i class="leg-bar" style="background:#3b82f6"></i>Ảnh Qwen-Image v1 (20 GB)</span>
+          <span class="leg-item"><i class="leg-bar" style="background:#f97316"></i>Video Wan 2.2 High+Low (26.6 GB)</span>
+          <span class="leg-item"><i class="leg-bar" style="background:#a855f7"></i>Text Encoders &amp; VAEs (13.8 GB)</span>
+          <span class="leg-item"><i class="leg-bar" style="background:#eab308"></i>Audio Stack (3.5 GB)</span>
+          <span class="leg-item"><i class="leg-bar" style="background:#39465e"></i>Đệm Activation chống OOM (~16 GB)</span>
+        </div>
+      </div>
+
+      <!-- Full Models Manifest Table -->
+      <div class="card" style="margin-bottom:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h3 style="margin:0;">11 Base Models Thương Mại Sạch (<code class="inline">70.43 GB</code> trên R2) + LLM &amp; Benchmark</h3>
+          <span class="badge b-blue">Nguồn: workers/vast-a100-comfy/models_manifest.json</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Model ID</th><th>Vai trò</th><th>File (<code class="inline">.safetensors</code>)</th><th>Dung lượng</th><th>Giấy phép</th><th>Thương mại?</th></tr></thead>
+            <tbody id="models-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Security & Cost split -->
+      <div class="grid-2">
+        <div class="card">
+          <h3>Bảo mật IP trên Host P2P: RAM-Disk Vault &amp; Cloudflare R2</h3>
+          <ul style="margin:6px 0 0; padding-left:18px; font-size:13px; color:#d3dced;">
+            <li><strong>Bucket 1 (<code class="inline">vnfilm-models-mirror</code>):</strong> Lưu 11 Base Models công khai (<strong>70.43 GB</strong>). Máy Vast.ai mới kéo bằng <code class="inline">rclone</code> 16 luồng chỉ mất <strong>175.9s – 225.5s (~2.9–3.7 phút)</strong>, <strong>egress $0</strong>.</li>
+            <li><strong>Bucket 2 (<code class="inline">vnfilm-studio-vault</code>):</strong> Riêng tư — chứa LoRA mã hóa <strong>AES-256-GCM</strong>, Refs, Renders &amp; Exports. Trình duyệt xem qua Presigned URL (1 giờ).</li>
+            <li><strong>RAM-Disk 8GB (<code class="inline">/dev/shm/vault_loras</code>):</strong> Backend giải mã LoRA trong bộ nhớ → stream qua SSH vào RAM máy A100. <strong>0 byte LoRA bí mật nằm trên ổ đĩa vật lý bên thứ 3!</strong></li>
+            <li><strong>Bộ lọc chọn máy Vast.ai:</strong> <code class="inline">A100 80GB</code> · <code class="inline">reliability ≥ 0.97</code> · <code class="inline">disk ≥ 250GB NVMe</code> · <code class="inline">inet ≥ 800 Mbps</code> · <code class="inline">inet_cost ≤ $0.01/GB</code> · Docker <code class="inline">pytorch:2.8.0-cuda12.8-cudnn9-runtime</code>.</li>
+            <li><strong>Auto-Idle Stop 15 phút &amp; Daily Budget Cap:</strong> Tự động xóa trắng RAM-Disk trước khi gọi <code class="inline">STOP</code> (giữ đĩa cache bật lại 30s) hoặc <code class="inline">DESTROY</code> ($0.00/giờ).</li>
+          </ul>
+          <div class="tech-detail callout blue" style="margin-top:10px; font-size:12.2px;">
+            SSH Tunnel: <code class="inline">AsyncSSHRemoteExecutor</code> mở port-forwarding <code class="inline">127.0.0.1:&lt;port&gt; → 127.0.0.1:8188</code> (ComfyUI Headless không lộ ra Internet).
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Phân tích chi phí thực tế / 1 tập phim 20 giây</h3>
+          <div class="bar-track" style="height:28px;">
+            <div class="bar-seg" style="width:4.7%; background:#a855f7;" title="OpenAI gpt-4.1-mini: $0.0046"></div>
+            <div class="bar-seg" style="width:27%; background:#3b82f6;" title="4x Qwen-Image v1: $0.0267">27%</div>
+            <div class="bar-seg" style="width:64.3%; background:#f97316;" title="4x Wan 2.2 14B MoE I2V: $0.0635">Wan 2.2 · 64%</div>
+            <div class="bar-seg" style="width:4%; background:#eab308;" title="MMAudio SFX: $0.0040"></div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr auto; gap:5px 10px; font-size:12.8px; color:#d3dced; margin-bottom:16px;">
+            <span>● Biên dịch 4 Prompt (<code class="inline">OpenAI gpt-4.1-mini</code>)</span><span class="mono">$0.0046</span>
+            <span>● 4× Ảnh Keyframe (<code class="inline">Qwen-Image v1</code>, warm)</span><span class="mono">$0.0267</span>
+            <span>● 4× Video Clip (<code class="inline">Wan 2.2 14B MoE I2V</code>, 228s)</span><span class="mono">$0.0635</span>
+            <span>● Tiếng động hiện trường (<code class="inline">MMAudio</code>, ~15s)</span><span class="mono">$0.0040</span>
+            <span>● Giọng đọc <code class="inline">VieNeu-TTS</code> (CPU) + FFmpeg (local)</span><span class="mono" style="color:#34d399;">$0.0000</span>
+            <strong style="border-top:1px solid var(--border); padding-top:6px;">Tổng chi phí Steady-State</strong>
+            <strong class="mono" style="border-top:1px solid var(--border); padding-top:6px; color:#34d399;">$0.0988 / tập (~2.500đ)</strong>
+          </div>
+
+          <h4 style="margin:12px 0 8px; font-size:12.5px; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-muted);">So sánh với API Video Thương Mại</h4>
+          <div class="cmp-row">
+            <div class="cmp-label"><span><strong>Phim Trường AI Việt (Vast.ai A100)</strong></span><span class="mono" style="color:#34d399;">$0.0988 / tập</span></div>
+            <div class="cmp-track"><div class="cmp-fill" style="width:2%; background:#10b981;"></div></div>
+          </div>
+          <div class="cmp-row">
+            <div class="cmp-label"><span>API Video thương mại (mức thấp)</span><span class="mono" style="color:#f59e0b;">~$6.00 / tập (60×)</span></div>
+            <div class="cmp-track"><div class="cmp-fill" style="width:28%; background:#f59e0b;"></div></div>
+          </div>
+          <div class="cmp-row" style="margin-bottom:0;">
+            <div class="cmp-label"><span>API Video thương mại (mức cao)</span><span class="mono" style="color:#f43f5e;">~$24.00 / tập (240×)</span></div>
+            <div class="cmp-track"><div class="cmp-fill" style="width:100%; background:#f43f5e;"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PHẦN 5: DATABASE & 7 TABS UI ==================== -->
+    <section id="data-ui" class="block">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Phần 05 · Dữ Liệu &amp; Trải Nghiệm Studio</div>
+          <h2>15 Bảng PostgreSQL 16 &amp; Hành Trình 7 Tab Web Studio</h2>
+          <p class="sec-desc">Toàn bộ dữ liệu nằm sạch trong <strong>5 miền (15 bảng SQLAlchemy 2.0 Async + Alembic)</strong>, được điều khiển qua giao diện <strong>Next.js 15</strong> tối ưu 2 nhóm tab rõ ràng + thanh <code class="inline">EpisodeSwitcher</code> &amp; <code class="inline">GpuControlBar</code> cố định.</p>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:18px;" id="db-domains-wrap"></div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+          <h3 style="margin:0;">Bản Đồ 7 Tab Web Studio (<code class="inline">apps/web</code> · 11/11 Routes)</h3>
+          <span style="font-size:12px; color:var(--text-muted);">Cộng thêm: Popover Chọn Tập (<code class="inline">EpisodeSwitcher</code>) · Điều Khiển GPU (<code class="inline">GpuControlBar</code>) · Công tắc Đạo diễn / Kỹ thuật</span>
+        </div>
+        <div style="font-size:11.5px; font-weight:700; color:var(--amber); text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px;">Nhóm 1 · Sản xuất 1 tập phim</div>
+        <div class="grid-4" style="margin-bottom:14px;">
+          <div class="tab-map-card"><span class="tab-map-num">TAB 1 · /brief</span><strong>Kịch Bản &amp; Form Động</strong><span style="font-size:12.2px; color:var(--text-muted);">Sinh form từ <code class="inline">brief_schema_json</code>, đếm từ 15–20s, sửa tập đang mở đồng bộ ngược DAG.</span></div>
+          <div class="tab-map-card"><span class="tab-map-num">TAB 2 · /graph</span><strong>Bảng Luồng Node Graph</strong><span style="font-size:12.2px; color:var(--text-muted);"><code class="inline">@xyflow/react</code> thẻ rộng 340–380px, Inspector 420px, preview ảnh/video/audio &amp; AI Director Drawer.</span></div>
+          <div class="tab-map-card"><span class="tab-map-num">TAB 3 · /review</span><strong>Cổng Duyệt 1 &amp; 2</strong><span style="font-size:12.2px; color:var(--text-muted);">So sánh nhiều bản render v1/v2/v3, duyệt ảnh Keyframe (Cổng 1) và video clip thô (Cổng 2).</span></div>
+          <div class="tab-map-card"><span class="tab-map-num">TAB 4 · /editor</span><strong>Cắt Dựng &amp; Xuất FFmpeg</strong><span style="font-size:12.2px; color:var(--text-muted);">LosslessCut 4 vùng, ◆ I-Frame, Waveform, Lưới TikTok, Snapshot-to-Ref &amp; xuất -14 LUFS.</span></div>
+        </div>
+        <div style="font-size:11.5px; font-weight:700; color:#6ee7b7; text-transform:uppercase; letter-spacing:0.06em; margin-bottom:8px;">Nhóm 2 · Quản trị &amp; Mở rộng quy mô</div>
+        <div class="grid-3">
+          <div class="tab-map-card"><span class="tab-map-num" style="color:#6ee7b7;">TAB 5 · /lab</span><strong>Phong Cách &amp; Phòng Lab</strong><span style="font-size:12.2px; color:var(--text-muted);">Ontology VN→EN, đánh giá 1–5★, train LoRA + Loss Curve, chốt GOLDEN &amp; tạo Chủ đề/Style Pack mới.</span></div>
+          <div class="tab-map-card"><span class="tab-map-num" style="color:#6ee7b7;">TAB 6 · /assets</span><strong>Kho Tài Nguyên Tập Trung</strong><span style="font-size:12.2px; color:var(--text-muted);">Quản lý kịch bản, .SRT, ảnh Ref, audio, keyframe, video &amp; Style Pack; upload gắn thẳng node Ref.</span></div>
+          <div class="tab-map-card"><span class="tab-map-num" style="color:#6ee7b7;">TAB 7 · /batch</span><strong>Nhà Máy Sản Xuất Lô</strong><span style="font-size:12.2px; color:var(--text-muted);">Tạo &amp; chạy đêm 10–20 tập gom pha GPU toàn lô, xong tự xóa RAM-Disk và Auto-Idle Stop.</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PHẦN 6: GLOSSARY ==================== -->
+    <section id="glossary" class="block">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">Phần 06 · Giải Mã Thuật Ngữ</div>
+          <h2>Từ Điển Thuật Ngữ Chuẩn (Không Nhầm Lẫn)</h2>
+          <p class="sec-desc">Gõ từ khóa bất kỳ (tiếng Việt hoặc tiếng Anh) để lọc nhanh. Đặc biệt hữu ích để phân biệt <em>Keyframe ảnh AI</em> vs <em>I-Frame FFmpeg</em> hay <em>Shot</em> vs <em>Segment</em>.</p>
+        </div>
+        <input id="gloss-search" class="search-box" type="search" placeholder="🔍 Tìm thuật ngữ (vd: Keyframe, LoRA, RAM-Disk, STALE, LUFS)..." oninput="filterGlossary(this.value)" />
+      </div>
+      <div class="gloss-grid" id="gloss-grid"></div>
+    </section>
+
+    <footer>
+      <div><strong>Phim Trường AI Việt</strong> — Tài liệu kiến trúc Pipeline &amp; Dataflow V1 (100% offline HTML/CSS/JS, không phụ thuộc CDN script).</div>
+      <div>Đối chiếu trực tiếp từ <code class="inline">AGENTS.md</code>, <code class="inline">docs/02–05</code>, <code class="inline">models_manifest.json</code>, <code class="inline">catalog.py</code> &amp; <code class="inline">seeds/pilot_dien_bien_phu_1954/</code>.</div>
+    </footer>
+  </main>
+
+  <script>
+    // ==================== DATA ====================
+    const STAGES = {
+      s1: {
+        badge: "BƯỚC 1 · TAB 1 (/brief)",
+        title: "Kịch Bản & Form Động (0% Hardcode)",
+        route: "/brief · POST /api/v1/episodes · PATCH /api/v1/episodes/{id}",
+        in: "<ul><li>Chủ đề (<code>Theme</code>) &amp; Gói Phong Cách (<code>Style Pack</code>)</li><li>Ý tưởng kịch bản tiếng Việt thô</li><li>Giá trị form động (bối cảnh, thời tiết, màu phim...)</li></ul>",
+        proc: "<p>Web UI tự đọc <code>themes.brief_schema_json</code> để dựng ô nhập liệu. Kiểm tra nhịp lời dẫn chuẩn <strong>2.4–2.6 từ/giây</strong> (tập 20s ≈ 38–48 từ).</p><p class='tech-detail'>Sửa tập đang mở tự đồng bộ ngược <code>node_script</code> trong <code>dag_graph_json</code>.</p>",
+        out: "<ul><li>Bản ghi <code>episodes</code> (trạng thái <code>DRAFT</code>)</li><li>Đồ thị DAG mặc định 8 khối</li><li>Dây <code>text</code> nối vào AI Phân Cảnh</li></ul>",
+        meta: "<p><strong>Thời gian:</strong> &lt; 1 giây</p><p><strong>Chi phí:</strong> $0.00</p><p><strong>Bảo mật:</strong> 0% hardcode chủ đề trong code/SQL</p>"
+      },
+      style: {
+        badge: "KHO IP · POSTGRES + R2 VAULT",
+        title: "Style Pack Vault & Từ Điển Văn Hóa",
+        route: "style_packs · style_pack_versions · prompt_ontologies · style_pack_assets",
+        in: "<ul><li>Phiên bản Style Pack (<code>TUNING</code> / <code>GOLDEN</code>)</li><li>Bộ từ điển ánh xạ VN → EN &amp; luật cấm</li><li>LoRA mã hóa AES-256-GCM trên R2</li></ul>",
+        proc: "<p>Server đọc <code>PromptOntology</code> đang bật + <code>default_guardrails</code>. Khi gọi GPU, Backend giải mã LoRA trong RAM máy điều khiển.</p><p class='tech-detail'>API tự che <code>r2_key</code> khi <code>is_secret_ip=true</code>.</p>",
+        out: "<ul><li>Gói <code>style</code> (trigger, LUT, giọng đọc, loraRefs)</li><li>File LoRA giải mã nằm tại <code>/dev/shm/vault_loras</code></li></ul>",
+        meta: "<p><strong>Thời gian:</strong> ~1–3s nạp RAM-Disk</p><p><strong>Chi phí:</strong> $0.00 (R2 egress $0)</p><p><strong>Bảo mật:</strong> 0 byte LoRA ghi xuống ổ P2P</p>"
+      },
+      s2: {
+        badge: "BƯỚC 2 · PHA P0_LLM",
+        title: "AI Phân Cảnh & Biên Dịch Prompt 3 Lớp",
+        route: "ai_director · DataDrivenPromptCompiler · LLMProviderAdapter",
+        in: "<ul><li>Dây <code>text</code> từ Kịch bản + ghi chú góc máy</li><li>Dây <code>style</code> (Trigger, Ontology, Guardrails)</li><li><code>shot_count</code> (mặc định 4 cảnh)</li></ul>",
+        proc: "<p>Tách kịch bản (<code>split_script_into_shots</code> hoặc LLM) → khớp từ khóa <code>match_ontology_entries</code> → ghép Prompt EN 3 lớp → gọi <strong>OpenAI gpt-4.1-mini</strong> (hoặc Gemini dự phòng) tinh chỉnh điện ảnh.</p>",
+        out: "<ul><li><code>out_shots</code>: 4 prompt ảnh, video, negative EN</li><li><code>out_narration</code>: lời dẫn VN &amp; gợi ý SFX từng cảnh</li><li>Đồng bộ bảng <code>shots</code></li></ul>",
+        meta: "<p><strong>Thời gian:</strong> ~3–8 giây</p><p><strong>Chi phí:</strong> ~$0.0046 / tập</p><p><strong>Bảo mật:</strong> 100% biên dịch phía Server</p>"
+      },
+      s3: {
+        badge: "BƯỚC 3 · PHA P1_IMAGE · A100 80GB",
+        title: "Sinh Ảnh Khung Hình (Qwen-Image v1 FP8)",
+        route: "gen_keyframe · qwen_image_keyframe_api.json · ComfyUI :8188",
+        in: "<ul><li><code>in_prompt*</code>: compiled_image_prompt &amp; negative</li><li><code>in_style</code>: LoRA RAM-disk + độ mạnh</li><li><code>in_ref</code>: Ảnh Ref (tự tải R2 → upload ComfyUI)</li></ul>",
+        proc: "<p><strong>Qwen-Image v1 FP8 (Apache-2.0, ~20 GB)</strong> + <code>qwen_2.5_vl_7b</code> + <code>AuraFlow shift=3.1</code>, 20 steps, <code>cfg=4.0</code>, <code>euler/simple</code>, <code>720×1280</code>.</p><p class='tech-detail'>Cache cấp cảnh <code>shotHash</code> + tự bypass Ref/LoRA nếu rỗng.</p>",
+        out: "<ul><li>4 ảnh PNG Keyframe chất lượng cao</li><li>Bản ghi <code>shot_renders</code> (<code>KEYFRAME</code>)</li><li>Upload R2 <code>vnfilm-studio-vault</code></li></ul>",
+        meta: "<p><strong>Thời gian:</strong> Cold 98s · Warm 22.5–27.3s/ảnh (~96s/4 ảnh)</p><p><strong>Chi phí:</strong> ~$0.0267 / tập</p><p><strong>VRAM:</strong> ~27.3 GB (kèm TE + VAE)</p>"
+      },
+      g1: {
+        badge: "CỔNG DUYỆT 1 · TAB 3 (/review)",
+        title: "Duyệt Ảnh Khung Hình (Chặn Đốt GPU)",
+        route: "PATCH /api/v1/shots/{id}/approve-keyframe · stop_after_phase=P1_IMAGE",
+        in: "<ul><li>4 ảnh Keyframe mới nhất từ <code>gen_keyframe</code></li><li>Kết quả <code>CulturalVisionVideoQA</code> (1–5★ + thẻ lỗi)</li></ul>",
+        proc: "<p>Con người duyệt từng cảnh: <strong>Đạt</strong> để khóa đi tiếp, hoặc sinh lại biến thể seed khác. Khóa theo <code>(source_node_id, shot_index)</code> để không xung đột nhánh song song.</p>",
+        out: "<ul><li>Cờ <code>is_keyframe_approved = true</code></li><li>Khóa <code>selected_keyframe_render_id</code></li><li>Đổi lựa chọn → tự đánh dấu <code>STALE</code> nhánh con</li></ul>",
+        meta: "<p><strong>Thời gian:</strong> ~15–30s thao tác</p><p><strong>Chi phí:</strong> Tiết kiệm ~2.4× chi phí nếu bắt lỗi sớm</p><p><strong>Bảo mật:</strong> Hiển thị qua Presigned URL 1h</p>"
+      },
+      s4: {
+        badge: "BƯỚC 4 · PHA P2_VIDEO · A100 80GB",
+        title: "Quay Video AI (Wan 2.2 14B MoE I2V)",
+        route: "gen_video · wan22_a14b_i2v_api.json · ComfyUI :8188",
+        in: "<ul><li><code>in_kf*</code>: Ảnh Keyframe đã duyệt ở Cổng 1</li><li><code>in_prompt</code>: Prompt chuyển động &amp; <code>[time_window]</code></li><li><code>in_style</code>: Optional Video LoRA</li></ul>",
+        proc: "<p>Kiến trúc <strong>2 Chuyên Gia (High-Noise + Low-Noise 14B FP8)</strong> + <code>LightX2V 4-step LoRA</code> + <code>umt5_xxl_fp8</code> + <code>SD3 shift=5.0</code>. Bước 0→2 (High), bước 2→4 (Low).</p>",
+        out: "<ul><li>4 clip MP4 <code>480×832</code>, <strong>81 frames @ 16fps (~5.06s/clip)</strong></li><li>Bản ghi <code>shot_renders</code> (<code>VIDEO_FINAL</code>)</li></ul>",
+        meta: "<p><strong>Thời gian:</strong> 228.0s (~3.8 phút / 4 clip)</p><p><strong>Chi phí:</strong> ~$0.0635 / tập</p><p><strong>VRAM:</strong> ~33 GB (kèm UMT5 + VAE)</p>"
+      },
+      g2: {
+        badge: "CỔNG DUYỆT 2 · TAB 3 (/review)",
+        title: "Duyệt Video Clip Thô &amp; Video QA",
+        route: "PATCH /api/v1/shots/{id}/approve-video · CulturalVisionVideoQA",
+        in: "<ul><li>4 clip MP4 từ <code>gen_video</code></li><li>Báo cáo Video QA (OpenAI đọc 4 khung JPEG tách bởi FFmpeg / Gemini đọc MP4 gốc)</li></ul>",
+        proc: "<p>Kiểm tra chuyển động tự nhiên, ánh sáng và tính lịch sử. Đuôi clip méo nhẹ 0.3–0.6s KHÔNG cần quay lại — chuyển thẳng sang LosslessCut tỉa miễn phí.</p>",
+        out: "<ul><li>Cờ <code>is_video_approved = true</code></li><li>Khóa <code>selected_video_render_id</code></li><li>Đưa toàn bộ clip sang Tab 4</li></ul>",
+        meta: "<p><strong>Thời gian:</strong> ~20–30s thao tác</p><p><strong>Chi phí:</strong> Tỉa lỗi bằng FFmpeg = $0</p><p><strong>An toàn:</strong> Đổi bản chọn tự propagate STALE</p>"
+      },
+      s5: {
+        badge: "BƯỚC 5 · PHA P3_AUDIO",
+        title: "Âm Thanh 3 Lớp &amp; Phụ Đề Forced Alignment",
+        route: "gen_audio · vieneu_tts_v3_api.json · mmaudio_sfx_api.json",
+        in: "<ul><li><code>in_text*</code>: Lời dẫn VN + gợi ý SFX</li><li><code>in_vid</code>: Nhiều clip MP4 (Fan-In)</li><li><code>in_style</code>: Hồ sơ giọng đọc (Bắc/Trung/Nam)</li></ul>",
+        proc: "<p><strong>VieNeu-TTS v3 Turbo (48kHz, ONNX CPU)</strong> sinh lời dẫn + <strong>MMAudio Large 44k v2 (MIT)</strong> sinh SFX riêng từng clip rồi ghép slot bằng FFmpeg + <strong>Forced Alignment .SRT</strong>.</p>",
+        out: "<ul><li><code>voice.wav</code> (48kHz) + <code>sfx.wav</code> (44.1kHz)</li><li><code>sub_vn.srt</code> (0% sai dấu tên riêng)</li><li>Mảng <code>waveform_peaks_json</code> (PCM 8kHz)</li></ul>",
+        meta: "<p><strong>Thời gian:</strong> ~15s SFX A100 + TTS CPU</p><p><strong>Chi phí:</strong> ~$0.0040 / tập (TTS $0)</p><p><strong>Giấy phép:</strong> Apache-2.0 + MIT</p>"
+      },
+      s6: {
+        badge: "BƯỚC 6 · TAB 4 (/editor)",
+        title: "Phòng Cắt Dựng Kiểu LosslessCut (Clean-Room)",
+        route: "/editor · POST /editor/init · /preview-command · /snapshot",
+        in: "<ul><li>4 clip MP4 + <code>voice.wav</code> + <code>sfx.wav</code> + BGM + <code>.srt</code></li><li>Mốc <strong>◆ I-Frame</strong> từ <code>ffprobe</code> &amp; sóng âm</li></ul>",
+        proc: "<p>Chỉnh <strong>không phá hủy</strong>: tỉa 0.3s đuôi AI lỗi, phím tắt <code>Space/I/O/←/→</code>, đảo thứ tự cảnh, bật/tắt luồng, kiểm <strong>Lưới TikTok 9:16</strong>, <strong>Chụp Ref (Snapshot-to-Ref)</strong>.</p>",
+        out: "<ul><li>Dự án <code>edit_projects</code> (<code>segments_json</code>, <code>streams_json</code>)</li><li>Hộp <strong>Live FFmpeg Command</strong> minh bạch</li></ul>",
+        meta: "<p><strong>Thời gian:</strong> Tương tác tức thì</p><p><strong>Chi phí:</strong> $0.00 (chạy local)</p><p><strong>Bản quyền:</strong> Clean-room (không dính GPL-2.0)</p>"
+      },
+      s7: {
+        badge: "BƯỚC 7 · PHA P4_FFMPEG",
+        title: "FFmpeg Assembler (3 Chế Độ Xuất)",
+        route: "post_export · POST /editor/export · assembler.py",
+        in: "<ul><li><code>in_vid*</code> (Fan-In nhiều nhánh video)</li><li><code>in_aud</code> (Fan-In âm thanh &amp; .SRT)</li><li><code>in_style</code> (LUT <code>.cube</code> + hạt phim 35mm)</li></ul>",
+        proc: "<p>Chạy 1 trong 3 chế độ: <strong>LOSSLESS</strong> (<code>-c:v copy</code>), <strong>SMART_CUT</strong> (chính xác từng frame biên), hoặc <strong>MASTER_RENDER</strong> (LUT + Grain + đổi tỷ lệ nền mờ + đốt phụ đề + Sidechain Ducking -18dB + 2-pass <code>loudnorm -14 LUFS</code>).</p>",
+        out: "<ul><li>MP4 thành phẩm (đạt thực tế <strong>-14.28 LUFS</strong>)</li><li>Bản ghi <code>exports</code> liên kết <code>edit_projects</code></li></ul>",
+        meta: "<p><strong>Thời gian:</strong> Lossless <strong>84 ms</strong> · Master <strong>2,117 ms</strong></p><p><strong>Chi phí:</strong> $0.00 (CPU local)</p><p><strong>Chuẩn:</strong> TikTok / Reels / YouTube Shorts</p>"
+      },
+      s8: {
+        badge: "VÒNG LẶP CẢI TIẾN · TAB 5 (/lab)",
+        title: "Phòng Lab Tinh Chỉnh &amp; Train LoRA 1-Click",
+        route: "/lab · /tuning/evaluations · /tuning/lora-jobs · /promote",
+        in: "<ul><li>Đánh giá 1–5★ + thẻ lỗi (<code>failure_tags</code>)</li><li>Ảnh đẹp từ Snapshot-to-Ref / Dataset 50–60 ảnh</li></ul>",
+        proc: "<p>Auto-Caption kèm <code>trigger_token</code> → chạy <strong>ai-toolkit</strong> (Image LoRA, Qwen-Image qfloat8, rank=16, 600 steps ~20p A100) hoặc <strong>musubi-tuner</strong> (Video LoRA). Xem biểu đồ SVG Loss Curve.</p>",
+        out: "<ul><li>Asset LoRA mới (<code>is_secret_ip=true</code>) mã hóa AES-256 trên R2</li><li>Nâng cấp Style Pack lên <strong>GOLDEN</strong></li></ul>",
+        meta: "<p><strong>Thời gian:</strong> ~20 phút train A100</p><p><strong>Chi phí:</strong> ~$0.35 / phiên train LoRA</p><p><strong>Kết quả:</strong> Càng làm càng nét &amp; càng rẻ</p>"
+      },
+      r2: {
+        badge: "ĐẦU RA · CLOUDFLARE R2 VAULT",
+        title: "Kho Lưu Trữ Vĩnh Viễn &amp; Phân Phối",
+        route: "vnfilm-studio-vault/exports/{episode_id}/",
+        in: "<ul><li>MP4 Lossless &amp; Master + file <code>.srt</code></li><li>Metadata chi phí GPU/LLM tổng hợp</li></ul>",
+        proc: "<p>Upload vào Bucket riêng tư <strong>vnfilm-studio-vault</strong> và sinh <strong>Presigned URL (hạn 1 giờ)</strong> cho Web UI phát xem mượt mà, không tốn băng thông server Backend.</p>",
+        out: "<ul><li>Link tải / phát MP4 chuẩn 9:16, 16:9 hoặc 1:1</li><li>Sẵn sàng đăng tải &amp; nhân bản Batch Factory</li></ul>",
+        meta: "<p><strong>Egress:</strong> <strong>$0.00</strong> (Cloudflare R2)</p><p><strong>Dọn dẹp:</strong> Auto-Idle Stop GPU sau 15 phút rảnh</p>"
+      }
+    };
+
+    const SIM_STEPS = [
+      { node: "s1", edges: [], label: "1/8 · Nhận Kịch Bản & Brief Động", cost: 0.0000, time: 1, vram: 0, payload: "text: raw_script_vi + brief_values" },
+      { node: "style", edges: ["edge-1-2", "edge-style-2"], label: "2/8 · Nạp Style Pack & Ontology VN→EN", cost: 0.0000, time: 3, vram: 0, payload: "style: vn_dbp1954_style + guardrails" },
+      { node: "s2", edges: ["edge-2-3"], label: "3/8 · AI Phân Cảnh & Biên Dịch Prompt (OpenAI)", cost: 0.0046, time: 9, vram: 0, payload: "text: 4× compiled EN prompts + neg" },
+      { node: "s3", edges: ["edge-style-3", "edge-3-g1"], label: "4/8 · Qwen-Image v1 tạo 4 Keyframes (A100)", cost: 0.0313, time: 105, vram: 28, payload: "image: 4× PNG (720×1280, 20 steps)" },
+      { node: "g1", edges: ["edge-g1-4"], label: "5/8 · Cổng Duyệt 1 — Chốt Keyframes Đạt", cost: 0.0313, time: 120, vram: 28, payload: "gate1: selected_keyframe_render_id" },
+      { node: "s4", edges: ["edge-2-4", "edge-4-g2", "edge-4-5"], label: "6/8 · Wan 2.2 14B MoE quay 4 clip MP4 (A100)", cost: 0.0948, time: 348, vram: 61, payload: "video: 4× MP4 (480×832, 81f@16fps)" },
+      { node: "s5", edges: ["edge-2-5", "edge-5-7"], label: "7/8 · VieNeu-TTS (CPU) + MMAudio SFX (A100)", cost: 0.0988, time: 363, vram: 64, payload: "audio: voice.wav + sfx.wav + sub.srt" },
+      { node: "s7", edges: ["edge-g2-6", "edge-6-7", "edge-7-r2"], label: "8/8 · LosslessCut + FFmpeg Master (-14.28 LUFS)", cost: 0.0988, time: 365, vram: 0, payload: "export: ep01_master_9x16.mp4 → R2" }
+    ];
+
+    const PILOT_SCENES = [
+      {
+        idx: 1, label: "Cảnh 1 · 00–05s", shotType: "EXTREME_WIDE", motion: "SLOW_AERIAL_DRIFT",
+        sceneVi: "Sương sớm dày đặc phủ xuống lòng chảo Mường Thanh và núi rừng Tây Bắc trùng điệp, xa xa vài dải khói mảnh bốc lên từ đồi đất đỏ A1 dưới ánh bình minh xám ấm.",
+        narration: "Tháng Ba năm năm tư... lòng chảo Mường Thanh chìm trong sương lạnh.",
+        sfxVi: "gió núi nhẹ qua rừng tre, tiếng chim sớm rất xa",
+        keywords: ["lòng chảo Mường Thanh", "đồi đất đỏ A1", "núi rừng Tây Bắc", "sương sớm"],
+        negTags: ["lai_trung_quoc", "sai_thoi_ky_1968", "desert / skyscrapers", "Mekong coconut palms"],
+        imgPrompt: "vn_dbp1954_style, extreme wide shot, vast Dien Bien Phu Muong Thanh valley basin ringed by steep misty Northwest Vietnam limestone mountains, scarred red-clay hilltop (Hill A1), layered rugged mountain ridges covered in dark olive jungle, dense cold silver dawn mist, 35mm Kodak film grain, environment-first framing, human presence at most 20 percent",
+        vidPrompt: "[00-05s] slow aerial drift, ... subtle natural atmospheric motion, drifting low fog, thin pale smoke wisps rising from hillside, steady cinematic pacing",
+        stats: "Qwen 720×1280 (20 steps, shift 3.1) → Wan 2.2 480×832 (74.81s, $0.0208) → MMAudio (gió núi, chim sớm)"
+      },
+      {
+        idx: 2, label: "Cảnh 2 · 05–10s", shotType: "MEDIUM_WIDE", motion: "SLOW_DOLLY_IN",
+        sceneVi: "Đường giao thông hào đất đỏ kè tre nứa chạy ngoằn ngoèo xuyên triền đồi, vài bóng lưng bộ đội mặc áo trấn thủ, đội mũ nan bọc lưới cài lá ngụy trang bước lặng lẽ vào màn sương sớm.",
+        narration: "Hàng trăm cây số hào đất đỏ âm thầm tiến sát chân đồi.",
+        sfxVi: "tiếng bước chân nhẹ trên đất bùn ướt, lá rừng sột soạt",
+        keywords: ["giao thông hào", "mũ nan bọc lưới", "áo trấn thủ", "sương sớm"],
+        negTags: ["US M1 steel helmet", "modern tactical helmet", "US Huey / M16", "Chinese curved roof"],
+        imgPrompt: "vn_dbp1954_style, medium wide shot, deep muddy red-clay 1954 zigzag trench reinforced with rough bamboo stakes and timber logs, faded olive-drab quilted cotton padded Vietnamese 1954 resistance vest, hand-woven bamboo helmet with twine camouflage netting and fresh leaves, cold silver dawn mist, back views only",
+        vidPrompt: "[05-10s] slow dolly in, ... gentle silhouettes advancing quietly along muddy trench into mist, subtle leaf rustle",
+        stats: "Qwen 720×1280 (22.5s warm) → Wan 2.2 480×832 (49.00s, $0.0137) → Cần LoRA v0.1 khóa chuẩn mũ nan vòm tròn"
+      },
+      {
+        idx: 3, label: "Cảnh 3 · 10–15s", shotType: "ATMOSPHERIC_CLOSE", motion: "SUBTLE_HANDHELD",
+        sceneVi: "Chiếc đèn dầu nhỏ cháy leo lắt trong căn hầm chữ A kè gỗ, ánh sáng vàng ấm hắt lên chiếc mũ nan bọc lưới và vòng bánh xe đạp thồ lấm bùn đất.",
+        narration: "Dưới ánh đèn dầu trong hầm đất, từng vòng xe thồ vẫn nối dài qua đêm rừng.",
+        sfxVi: "tiếng lửa đèn dầu tách tách khẽ, tiếng nan hoa xe đạp kẽo kẹt xa",
+        keywords: ["hầm chữ A", "đèn dầu", "mũ nan bọc lưới", "xe đạp thồ"],
+        negTags: ["modern concrete room", "LED / neon bulb", "modern mountain bike", "hanzi / red lanterns"],
+        imgPrompt: "vn_dbp1954_style, atmospheric close shot, dim underground timber A-frame dugout bunker reinforced with rough wooden logs and packed red earth walls, small weathered tin kerosene oil lamp casting fragile warm amber flame, hand-woven bamboo helmet, 1950s heavy-duty cargo bicycle wheel reinforced with bamboo poles",
+        vidPrompt: "[10-15s] subtle handheld, ... fragile oil lamp flame flickering gently, warm light dancing across wooden logs and muddy spokes",
+        stats: "Qwen 720×1280 (24.1s warm) → Wan 2.2 480×832 (52.82s, $0.0147) → MMAudio (lửa tách tách, nan hoa xe)"
+      },
+      {
+        idx: 4, label: "Cảnh 4 · 15–20s", shotType: "LOW_WIDE", motion: "SLOW_TILT_UP",
+        sceneVi: "Sườn đồi đất đỏ A1 lúc chập tối, gió thổi qua bụi cỏ cháy và khói mờ, phía chân trời ánh chớp pháo sáng lóe xa làm nổi bật bóng ngọn đồi sừng sững.",
+        narration: "Và từ ngọn đồi đất đỏ ấy... lịch sử đã sang trang.",
+        sfxVi: "tiếng gió rít trầm, một tiếng pháo dội âm vang rất xa",
+        keywords: ["đồi đất đỏ A1"],
+        negTags: ["sai_thoi_ky_1968", "modern monument", "jet aircraft", "clean golf hill"],
+        imgPrompt: "vn_dbp1954_style, low wide shot, scarred red-clay Northwest Vietnamese hilltop (Hill A1) at dusk with burnt dry grass, muddy slopes, faint wisps of pale battlefield smoke, distant flare glow silhouetted along horizon ridge, 35mm Kodak archival warmth",
+        vidPrompt: "[15-20s] slow tilt up, ... wind sweeping across dry grass, faint distant horizon flare pulsing behind hilltop silhouette, slow dramatic finish",
+        stats: "Qwen 720×1280 (27.3s warm) → Wan 2.2 480×832 (51.37s, $0.0143) → FFmpeg cắt 0.3s đuôi, Master -14.28 LUFS"
+      }
+    ];
+
+    const PORTS = [
+      { key: "text", label: "Kịch bản / Prompt", color: "#a855f7", desc: "title, text, shots[], enPrompts[], narrationLines[] · Kiểm định data_kind (script/prompt/shots/narration)" },
+      { key: "style", label: "Gói Phong Cách", color: "#10b981", desc: "packVersionId, trigger, loraRefs[], negativeGuardrails, lutRef, voiceProfile" },
+      { key: "image", label: "Ảnh Mẫu / Keyframe", color: "#3b82f6", desc: "count, frames[{ shotIndex, r2Key, presignedUrl, seed, qaScore }]" },
+      { key: "video", label: "Video Clip MP4", color: "#f97316", desc: "clipCount, totalSec, clips[{ shotIndex, r2Key, durationSec, fps }]" },
+      { key: "audio", label: "Audio 3 Lớp & .SRT", color: "#eab308", desc: "voiceR2Key, sfxR2Keys[], bgmR2Key, srtR2Key, durationSec, targetLufs" }
+    ];
+
+    const CATALOG = [
+      { grp: "Đầu vào", id: "script", name: "Kịch Bản Tập", phase: "P0_LLM", ins: "—", outs: "out_script (text: script)", runner: "Local Validator (đếm từ 15–20s)" },
+      { grp: "Đầu vào", id: "stylepack", name: "Gói Phong Cách VN", phase: "P0_LLM", ins: "—", outs: "out_style (style)", runner: "Style Pack Vault Resolver (DB + Ontology)" },
+      { grp: "Đầu vào", id: "ref_image", name: "Ảnh Mẫu (Ref)", phase: "P0_LLM", ins: "—", outs: "out_img (image)", runner: "R2 Asset Resolver / Upload Kho Tài Nguyên" },
+      { grp: "Đầu vào", id: "prompt_card", name: "Thẻ Prompt / Góc Máy", phase: "P0_LLM", ins: "—", outs: "out_prompt (text: prompt)", runner: "Local Modifier Builder" },
+      { grp: "Xử lý AI", id: "ai_director", name: "AI Phân Cảnh", phase: "P0_LLM", ins: "in_script*, in_style*, in_extra", outs: "out_shots (shots), out_narration (narration)", runner: "OpenAI gpt-4.1-mini / Gemini + Ontology" },
+      { grp: "Xử lý AI", id: "gen_keyframe", name: "Tạo Ảnh Khung Hình", phase: "P1_IMAGE", ins: "in_prompt* (shots|prompt), in_style, in_ref", outs: "out_kf (image)", runner: "A100 ComfyUI (Qwen-Image v1 + LoRA RAM)" },
+      { grp: "Xử lý AI", id: "gen_video", name: "Quay Video AI", phase: "P2_VIDEO", ins: "in_kf*, in_prompt (shots|prompt), in_style", outs: "out_vid (video)", runner: "A100 ComfyUI (Wan 2.2 14B MoE I2V)" },
+      { grp: "Xử lý AI", id: "gen_audio", name: "Giọng Đọc & Âm Thanh", phase: "P3_AUDIO", ins: "in_text*, in_vid (Fan-In), in_style", outs: "out_aud (audio)", runner: "VieNeu-TTS v3 (CPU) + MMAudio (A100)" },
+      { grp: "Xuất phim", id: "post_export", name: "Ghép Phim & Xuất MP4", phase: "P4_FFMPEG", ins: "in_vid* (Fan-In), in_aud (Fan-In), in_style", outs: "(Lưu Timeline & MP4)", runner: "FFmpeg Assembler → Tab 4 LosslessCut" }
+    ];
+
+    const MODELS = [
+      { id: "qwen_image_v1", role: "Ảnh Keyframe (chính)", file: "qwen_image_fp8_e4m3fn.safetensors", gb: "20.0", lic: "Apache-2.0", ok: true },
+      { id: "qwen_2.5_vl_7b_te", role: "Text Encoder ảnh", file: "qwen_2.5_vl_7b_fp8_scaled.safetensors", gb: "7.0", lic: "Apache-2.0", ok: true },
+      { id: "qwen_image_vae", role: "VAE giải mã ảnh", file: "qwen_image_vae.safetensors", gb: "0.3", lic: "Apache-2.0", ok: true },
+      { id: "wan2.2_i2v_high_noise_14b", role: "Video MoE High-Noise", file: "wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors", gb: "13.3", lic: "Apache-2.0", ok: true },
+      { id: "wan2.2_i2v_low_noise_14b", role: "Video MoE Low-Noise", file: "wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors", gb: "13.3", lic: "Apache-2.0", ok: true },
+      { id: "wan2.2_i2v_lightx2v_high", role: "LoRA tăng tốc 4-step (High)", file: "wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors", gb: "1.14", lic: "Apache-2.0", ok: true },
+      { id: "wan2.2_i2v_lightx2v_low", role: "LoRA tăng tốc 4-step (Low)", file: "wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors", gb: "1.14", lic: "Apache-2.0", ok: true },
+      { id: "umt5_xxl_fp8", role: "Text Encoder video", file: "umt5_xxl_fp8_e4m3fn_scaled.safetensors", gb: "6.3", lic: "Apache-2.0", ok: true },
+      { id: "wan2.1_vae", role: "VAE giải mã video", file: "wan_2.1_vae.safetensors", gb: "0.25", lic: "Apache-2.0", ok: true },
+      { id: "vieneu_tts_v3", role: "Giọng đọc VN 48kHz", file: "model.safetensors (ONNX/PyPI)", gb: "1.5", lic: "Apache-2.0", ok: true },
+      { id: "mmaudio_large_44k_v2", role: "SFX đồng bộ MP4", file: "mmaudio_large_44k_v2_fp16.safetensors", gb: "2.0", lic: "MIT", ok: true },
+      { id: "flux1_dev_benchmark", role: "CHỈ đối chứng Sprint 0", file: "flux1-dev-fp8.safetensors", gb: "11.9", lic: "Non-Commercial", ok: false }
+    ];
+
+    const DB_DOMAINS = [
+      { title: "1. Phong Cách & Tri Thức", count: "5 bảng", color: "#10b981", tables: [
+        ["themes", "Chủ đề động · brief_schema_json, default_guardrails_json"],
+        ["style_packs", "Gói phong cách · active_golden_version_id, is_locked_ip"],
+        ["style_pack_versions", "Snapshot bất biến · TUNING / GOLDEN / ARCHIVED"],
+        ["style_pack_assets", "LoRA AES-256, LUT, Ref, Voice · cờ is_secret_ip"],
+        ["prompt_ontologies", "Từ điển VN→EN + negative_terms theo priority"]
+      ]},
+      { title: "2. Sản Xuất Phim & DAG", count: "4 bảng", color: "#a855f7", tables: [
+        ["series", "Bộ phim xuyên suốt · aspect_ratio, continuity_config_json"],
+        ["episodes", "Tập phim · dag_graph_json, dag_node_outputs_json, chi phí"],
+        ["shots", "Phân cảnh · source_node_id, prompt biên dịch, cờ Cổng 1/2"],
+        ["shot_renders", "Lịch sử render v1/v2/v3 · seed, r2_key, ai_vision_qa_json"]
+      ]},
+      { title: "3. Tinh Chỉnh & Huấn Luyện", count: "2 bảng", color: "#f43f5e", tables: [
+        ["tuning_evaluations", "Chấm sao 1–5★, failure_tags_json, is_dataset_candidate"],
+        ["lora_training_jobs", "Job ai-toolkit/musubi-tuner · hyperparams, loss curve"]
+      ]},
+      { title: "4. Hạ Tầng GPU (Vast.ai)", count: "2 bảng", color: "#3b82f6", tables: [
+        ["gpu_instances", "A100 80GB · SSH tunnel, idle_timeout_min, budget cap"],
+        ["render_jobs", "Lịch sử job GPU gắn với instance & chi phí thực tế"]
+      ]},
+      { title: "5. Cắt Dựng & Xuất Phim", count: "2 bảng", color: "#e5a04b", tables: [
+        ["edit_projects", "segments_json, streams_json, keyframes & waveform peaks"],
+        ["exports", "Thành phẩm LOSSLESS / SMART_CUT / MASTER_RENDER"]
+      ]}
+    ];
+
+    const GLOSSARY = [
+      { term: "Keyframe (Ảnh AI)", en: "KEYFRAME · render_stage", def: "Ảnh tĩnh chất lượng cao sinh bởi Qwen-Image v1 + LoRA VN để làm khung hình đầu đưa vào Wan 2.2 I2V. Đừng nhầm với I-Frame FFmpeg!" },
+      { term: "I-Frame (FFmpeg)", en: "keyframes_index_json", def: "Mốc khung hình độc lập (dấu kim cương ◆ trên Timeline) trích từ ffprobe để cắt Lossless -c copy siêu tốc không giật hình." },
+      { term: "Shot (Phân cảnh)", en: "shots table", def: "Một cảnh quay logic trong kịch bản (~4–5 giây), có mô tả hình ảnh, lời dẫn, lịch sử render và trạng thái duyệt Cổng 1 & 2." },
+      { term: "Segment (Phân đoạn cắt)", en: "edit_projects.segments_json", def: "Khoảng thời gian [start, end] không phá hủy trên Timeline LosslessCut có cờ keep: true/false để tỉa đuôi lỗi hoặc đảo cảnh." },
+      { term: "RAM-Disk Vault", en: "/dev/shm/vault_loras", def: "Phân vùng RAM 8GB trên máy Vast.ai chứa LoRA đã giải mã AES-256 trong phiên chạy. 0 byte ghi xuống ổ đĩa vật lý host P2P." },
+      { term: "Lazy Upstream", en: "execute_node()", def: "Khi chạy riêng 1 khối DAG, engine tự động kéo chạy đệ quy các khối cha chưa có Output hoặc đang STALE trước." },
+      { term: "Lan truyền STALE", en: "status = 'STALE' (BFS)", def: "Khi 1 khối cha đổi cấu hình hoặc đổi dây nối, toàn bộ nhánh con phía sau tự chuyển trạng thái 'Cần chạy lại'." },
+      { term: "Input Hash & Shot Hash", en: "SHA-256 Caching", def: "Mã băm đầu vào ở cấp khối và cấp từng cảnh. Trùng mã băm → dùng lại cache cũ (0đ GPU)." },
+      { term: "Forced Alignment", en: "sub_vn.srt", def: "Kỹ thuật khớp thẳng văn bản kịch bản gốc đã duyệt vào file WAV của VieNeu-TTS để lấy timestamp từng từ — 0% sai dấu tiếng Việt." },
+      { term: "Golden Pack", en: "status = 'GOLDEN'", def: "Phiên bản Style Pack đã tinh chỉnh đạt chuẩn chất Việt Nam, được khóa bất biến để chạy sản xuất hàng loạt (Batch Mode)." },
+      { term: "Zero-Swap Residency", en: "A100 80GB VRAM", def: "Chiến lược giữ nóng đồng thời cả Qwen-Image + Wan 2.2 High/Low + Text Encoders + Audio (~60/80GB VRAM) để khỏi nạp/xả lại giữa các pha." },
+      { term: "Chuẩn âm lượng -14 LUFS", en: "loudnorm (2-pass)", def: "Độ lớn âm thanh tiêu chuẩn của TikTok/Reels/YouTube Shorts. Bản Master thực tế của dự án đạt -14.28 LUFS kèm ducking nhạc nền -18dB." },
+      { term: "Safe Zone 9:16", en: "MarginV >= 75px", def: "Lưới an toàn trên Phòng Cắt Dựng né 15% đáy và 15% mép phải dưới để nút tim/comment/caption TikTok không che phụ đề." },
+      { term: "Dual-Expert MoE", en: "Wan 2.2 A14B I2V", def: "Mô hình video dùng 2 chuyên gia 14B: High-Noise xử lý bố cục/chuyển động bước 0→2, Low-Noise làm nét chi tiết bước 2→4." },
+      { term: "Auto-Idle Stop", en: "idle_timeout_min = 15", def: "Tự động xóa trắng RAM-Disk và gọi Vast.ai STOP sau 15 phút không có job ($0 GPU, giữ cache /data để bật lại trong 30 giây)." }
+    ];
+
+    // ==================== INIT & HANDLERS ====================
+    function setViewMode(mode) {
+      document.body.classList.toggle("mode-simple", mode === "simple");
+      document.body.classList.toggle("mode-tech", mode === "tech");
+      document.getElementById("btn-mode-simple").classList.toggle("active", mode === "simple");
+      document.getElementById("btn-mode-tech").classList.toggle("active", mode === "tech");
+    }
+
+    function selectStage(id) {
+      const s = STAGES[id];
+      if (!s) return;
+      document.querySelectorAll(".stage-node").forEach(el => el.classList.remove("selected"));
+      const nodeEl = document.getElementById("node-" + id);
+      if (nodeEl) nodeEl.classList.add("selected");
+      document.getElementById("insp-badge").textContent = s.badge;
+      document.getElementById("insp-title").textContent = s.title;
+      document.getElementById("insp-route").textContent = s.route;
+      document.getElementById("insp-in").innerHTML = s.in;
+      document.getElementById("insp-proc").innerHTML = s.proc;
+      document.getElementById("insp-out").innerHTML = s.out;
+      document.getElementById("insp-meta").innerHTML = s.meta;
+    }
+
+    // Live simulation
+    let simTimer = null, simIdx = 0, simPaused = false;
+    function applySimStep(i) {
+      const st = SIM_STEPS[i];
+      document.querySelectorAll(".stage-node").forEach(n => n.classList.remove("sim-running"));
+      document.querySelectorAll(".edge-path").forEach(e => e.classList.remove("edge-hot"));
+      for (let k = 0; k < i; k++) {
+        const doneEl = document.getElementById("node-" + SIM_STEPS[k].node);
+        if (doneEl) doneEl.classList.add("sim-done");
+      }
+      const curEl = document.getElementById("node-" + st.node);
+      if (curEl) curEl.classList.add("sim-running");
+      st.edges.forEach(eid => {
+        const e = document.getElementById(eid);
+        if (e) e.classList.add("edge-hot");
+      });
+      selectStage(st.node);
+      document.getElementById("tel-step").textContent = st.label;
+      document.getElementById("tel-cost").textContent = "$" + st.cost.toFixed(4) + " / tập";
+      document.getElementById("tel-time").textContent = st.time < 60 ? st.time + "s" : (st.time / 60).toFixed(1) + " phút (" + st.time + "s)";
+      document.getElementById("tel-vram").textContent = st.vram + " / 80 GB";
+      document.getElementById("tel-payload").textContent = st.payload;
+    }
+
+    function simStart() {
+      if (simTimer) clearInterval(simTimer);
+      if (!simPaused) { simIdx = 0; document.querySelectorAll(".stage-node").forEach(n => n.classList.remove("sim-done")); }
+      simPaused = false;
+      document.getElementById("btn-sim-play").disabled = true;
+      document.getElementById("btn-sim-pause").disabled = false;
+      applySimStep(simIdx);
+      simTimer = setInterval(() => {
+        simIdx++;
+        if (simIdx >= SIM_STEPS.length) {
+          clearInterval(simTimer);
+          simTimer = null;
+          document.getElementById("node-" + SIM_STEPS[SIM_STEPS.length - 1].node).classList.replace("sim-running", "sim-done");
+          document.getElementById("tel-step").textContent = "✓ Hoàn tất tập 20s ($0.0988 · -14.28 LUFS)";
+          document.getElementById("btn-sim-play").disabled = false;
+          document.getElementById("btn-sim-pause").disabled = true;
+          return;
+        }
+        applySimStep(simIdx);
+      }, 1700);
+    }
+
+    function simPause() {
+      if (simTimer) clearInterval(simTimer);
+      simTimer = null;
+      simPaused = true;
+      document.getElementById("btn-sim-play").disabled = false;
+      document.getElementById("btn-sim-pause").disabled = true;
+      document.getElementById("tel-step").textContent = "⏸ Đã tạm dừng ở bước " + (simIdx + 1) + "/8";
+    }
+
+    function simReset() {
+      if (simTimer) clearInterval(simTimer);
+      simTimer = null;
+      simPaused = false;
+      simIdx = 0;
+      document.querySelectorAll(".stage-node").forEach(n => n.classList.remove("sim-running", "sim-done"));
+      document.querySelectorAll(".edge-path").forEach(e => e.classList.remove("edge-hot"));
+      document.getElementById("tel-step").textContent = "Sẵn sàng — bấm Chạy hoặc chọn trạm";
+      document.getElementById("tel-cost").textContent = "$0.0000 / tập";
+      document.getElementById("tel-time").textContent = "0s";
+      document.getElementById("tel-vram").textContent = "0 / 80 GB";
+      document.getElementById("tel-payload").textContent = "Chưa phát";
+      document.getElementById("btn-sim-play").disabled = false;
+      document.getElementById("btn-sim-pause").disabled = true;
+      selectStage("s1");
+    }
+
+    // Pilot scenes
+    function renderPilotTabs(activeIdx) {
+      const tabs = document.getElementById("scene-tabs");
+      tabs.innerHTML = PILOT_SCENES.map(sc =>
+        `<button class="scene-tab ${sc.idx === activeIdx ? "active" : ""}" onclick="renderPilotTabs(${sc.idx})">${sc.label}</button>`
+      ).join("");
+      const sc = PILOT_SCENES.find(x => x.idx === activeIdx);
+      document.getElementById("trace-steps").innerHTML = `
+        <div class="trace-card">
+          <span class="tc-num" style="background:rgba(168,85,247,0.16); color:#d8b4fe;">1 · INPUT TIẾNG VIỆT</span>
+          <h4>${sc.shotType} · ${sc.motion}</h4>
+          <p>${sc.sceneVi}</p>
+          <p style="font-size:12px; color:#f6c47f;"><strong>Lời dẫn:</strong> “${sc.narration}”</p>
+          <p style="font-size:12px; color:var(--text-muted); margin-bottom:0;"><strong>SFX:</strong> ${sc.sfxVi}</p>
+        </div>
+        <div class="trace-card">
+          <span class="tc-num" style="background:rgba(16,185,129,0.16); color:#6ee7b7;">2 · KHỚP TỪ ĐIỂN ONTOLOGY</span>
+          <h4>Ánh xạ VN→EN &amp; Luật cấm</h4>
+          <div style="margin-bottom:8px;">${sc.keywords.map(k => `<span class="kw-pill">✓ ${k}</span>`).join("")}</div>
+          <div style="font-size:11.5px; color:var(--text-dim); margin-bottom:3px;">Negative Guardrails tự chèn:</div>
+          <div>${sc.negTags.map(n => `<span class="neg-pill">✕ ${n}</span>`).join("")}</div>
+        </div>
+        <div class="trace-card">
+          <span class="tc-num" style="background:rgba(59,130,246,0.16); color:#93c5fd;">3 · PROMPT EN BIÊN DỊCH</span>
+          <h4>Đầu vào ComfyUI (Server-side)</h4>
+          <p class="mono" style="font-size:11px; color:#dbeafe; line-height:1.45;">${sc.imgPrompt}</p>
+          <p class="mono" style="font-size:10.8px; color:#fdba74; margin-bottom:0;"><strong>Video:</strong> ${sc.vidPrompt}</p>
+        </div>
+        <div class="trace-card">
+          <span class="tc-num" style="background:rgba(249,115,22,0.16); color:#fdba74;">4 · MODEL → VIDEO → ÂM THANH</span>
+          <h4>Thông số chạy thực tế</h4>
+          <p style="font-size:12.6px; color:#e2e8f0;">${sc.stats}</p>
+          <p style="font-size:11.8px; color:#6ee7b7; margin-bottom:0;"><strong>Bảo mật:</strong> 0% từ khóa này nằm trong code — đổi Style Pack là đổi cả thế giới phim.</p>
+        </div>`;
+    }
+
+    // Module tabs
+    function selectMod(id, btn) {
+      document.querySelectorAll(".mod-panel").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".mod-tab").forEach(b => b.classList.remove("active"));
+      document.getElementById("mod-" + id).classList.add("active");
+      btn.classList.add("active");
+    }
+
+    // DAG Templates SVG
+    function dagNodeSvg(x, y, w, h, label, sub, stroke) {
+      return `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" fill="#181d29" stroke="${stroke}" stroke-width="1.6"/>
+        <text x="${x+12}" y="${y+23}" fill="#f1f5f9" font-size="12" font-weight="700" font-family="Be Vietnam Pro, sans-serif">${label}</text>
+        <text x="${x+12}" y="${y+40}" fill="#9aa6ba" font-size="10.2" font-family="JetBrains Mono, monospace">${sub}</text></g>`;
+    }
+    function renderDagTemplate(tpl) {
+      [1,2,3].forEach(i => {
+        const b = document.getElementById("dag-tpl-" + i);
+        b.className = i === tpl ? "btn btn-primary" : "btn";
+      });
+      const svg = document.getElementById("dag-tpl-svg");
+      const desc = document.getElementById("dag-tpl-desc");
+      if (tpl === 1) {
+        svg.innerHTML = `
+          <path d="M170 46 L230 112" stroke="#a855f7" stroke-width="2.2" fill="none"/>
+          <path d="M170 124 L230 124" stroke="#10b981" stroke-width="2.2" fill="none"/>
+          <path d="M170 202 C280 202, 340 156, 420 156" stroke="#3b82f6" stroke-width="2.2" fill="none"/>
+          <path d="M376 112 L420 112" stroke="#a855f7" stroke-width="2.2" fill="none"/>
+          <path d="M376 138 C398 138, 550 205, 610 205" stroke="#a855f7" stroke-width="1.8" stroke-dasharray="4 4" fill="none"/>
+          <path d="M566 116 L610 96" stroke="#3b82f6" stroke-width="2.2" fill="none"/>
+          <path d="M758 96 L830 118" stroke="#f97316" stroke-width="2.4" fill="none"/>
+          <path d="M758 205 L830 144" stroke="#eab308" stroke-width="2.2" fill="none"/>
+          ${dagNodeSvg(20, 22, 150, 52, "Kịch Bản", "script", "#a855f7")}
+          ${dagNodeSvg(20, 98, 150, 52, "Style Pack", "stylepack", "#10b981")}
+          ${dagNodeSvg(20, 174, 150, 52, "Ảnh Ref", "ref_image", "#3b82f6")}
+          ${dagNodeSvg(230, 96, 146, 56, "AI Phân Cảnh", "ai_director", "#a855f7")}
+          ${dagNodeSvg(420, 96, 146, 68, "Tạo Ảnh (×4)", "gen_keyframe", "#3b82f6")}
+          ${dagNodeSvg(610, 68, 148, 56, "Quay Video (×4)", "gen_video", "#f97316")}
+          ${dagNodeSvg(610, 176, 148, 56, "Giọng & SFX", "gen_audio", "#eab308")}
+          ${dagNodeSvg(830, 96, 166, 64, "Ghép & Xuất MP4", "post_export", "#e5a04b")}`;
+        desc.innerHTML = "<strong>Mẫu 1 (Mặc định cho tập mới):</strong> 1 mạch gọn gàng 8 khối gom 4 cảnh chạy song song qua Cổng Duyệt 1 &amp; 2, tối ưu nhất cho sản xuất hàng loạt.";
+      } else if (tpl === 2) {
+        svg.innerHTML = `
+          <path d="M170 46 L235 46" stroke="#a855f7" stroke-width="2.2" fill="none"/>
+          <path d="M170 128 L235 128" stroke="#a855f7" stroke-width="2.2" fill="none"/>
+          <path d="M170 210 L235 210" stroke="#a855f7" stroke-width="2.2" fill="none"/>
+          <path d="M385 46 L445 46" stroke="#3b82f6" stroke-width="2.2" fill="none"/>
+          <path d="M385 128 L445 128" stroke="#3b82f6" stroke-width="2.2" fill="none"/>
+          <path d="M385 210 L445 210" stroke="#3b82f6" stroke-width="2.2" fill="none"/>
+          <path d="M600 46 C690 46, 700 112, 780 112" stroke="#f97316" stroke-width="2.4" fill="none"/>
+          <path d="M600 128 L780 128" stroke="#f97316" stroke-width="2.4" fill="none"/>
+          <path d="M600 210 C690 210, 700 144, 780 144" stroke="#f97316" stroke-width="2.4" fill="none"/>
+          ${dagNodeSvg(20, 20, 150, 52, "Prompt Cảnh 1", "prompt_card", "#a855f7")}
+          ${dagNodeSvg(20, 102, 150, 52, "Prompt Cảnh 2", "prompt_card", "#a855f7")}
+          ${dagNodeSvg(20, 184, 150, 52, "Prompt Cảnh 3", "prompt_card", "#a855f7")}
+          ${dagNodeSvg(235, 20, 150, 52, "Tạo Ảnh 1", "gen_keyframe", "#3b82f6")}
+          ${dagNodeSvg(235, 102, 150, 52, "Tạo Ảnh 2", "gen_keyframe", "#3b82f6")}
+          ${dagNodeSvg(235, 184, 150, 52, "Tạo Ảnh 3", "gen_keyframe", "#3b82f6")}
+          ${dagNodeSvg(445, 20, 155, 52, "Quay Video 1", "gen_video", "#f97316")}
+          ${dagNodeSvg(445, 102, 155, 52, "Quay Video 2", "gen_video", "#f97316")}
+          ${dagNodeSvg(445, 184, 155, 52, "Quay Video 3", "gen_video", "#f97316")}
+          ${dagNodeSvg(780, 96, 186, 66, "Fan-In in_vid (3 dây)", "post_export", "#e5a04b")}`;
+        desc.innerHTML = "<strong>Mẫu 2 (Fan-Out / Fan-In):</strong> Mỗi cảnh 1 công thức seed / LoRA / góc máy riêng, chạy song song độc lập rồi gộp toàn bộ dây Video cam vào chung cổng <code>in_vid</code> (<code>allow_multiple=True</code>).";
+      } else {
+        svg.innerHTML = `
+          <path d="M210 80 L300 112" stroke="#a855f7" stroke-width="2.4" fill="none"/>
+          <path d="M210 178 L300 144" stroke="#10b981" stroke-width="2.4" fill="none"/>
+          <path d="M480 128 L590 128" stroke="#3b82f6" stroke-width="2.4" fill="none"/>
+          ${dagNodeSvg(30, 54, 180, 56, "Thẻ Prompt Test", "prompt_card", "#a855f7")}
+          ${dagNodeSvg(30, 150, 180, 56, "LoRA Mới v0.x", "stylepack", "#10b981")}
+          ${dagNodeSvg(300, 96, 180, 64, "Tạo 1 Ảnh Test", "gen_keyframe", "#3b82f6")}
+          ${dagNodeSvg(590, 96, 190, 64, "Quay 1 Clip Test", "gen_video", "#f97316")}`;
+        desc.innerHTML = "<strong>Mẫu 3 (Phòng Lab Tuning):</strong> Đồ thị siêu nhẹ 4 khối để kiểm chứng nhanh chất lượng LoRA vừa train xong trên A100 chỉ trong ~1 phút.";
+      }
+    }
+
+    // Glossary
+    function filterGlossary(q) {
+      const needle = (q || "").trim().toLowerCase();
+      const rows = GLOSSARY.filter(g =>
+        !needle || g.term.toLowerCase().includes(needle) || g.en.toLowerCase().includes(needle) || g.def.toLowerCase().includes(needle)
+      );
+      document.getElementById("gloss-grid").innerHTML = rows.map(g =>
+        `<div class="gloss-item"><h4>${g.term}</h4><div class="gloss-en">${g.en}</div><p>${g.def}</p></div>`
+      ).join("") || `<p style="color:var(--text-muted); grid-column:1/-1;">Không tìm thấy thuật ngữ phù hợp với “${q}”.</p>`;
+    }
+
+    // Hydrate static lists
+    document.getElementById("port-cards-wrap").innerHTML = PORTS.map(p =>
+      `<div class="port-card"><div class="port-head"><span class="port-dot" style="background:${p.color}; color:${p.color};"></span><span>${p.label}</span></div><code style="font-size:11.5px; color:${p.color};">port_type = "${p.key}"</code><p style="margin:0; font-size:12px; color:var(--text-muted);">${p.desc}</p></div>`
+    ).join("");
+
+    document.getElementById("catalog-tbody").innerHTML = CATALOG.map(c =>
+      `<tr><td><span class="badge ${c.grp === "Đầu vào" ? "b-purple" : c.grp === "Xử lý AI" ? "b-blue" : "b-amber"}">${c.grp}</span></td>
+       <td><strong>${c.name}</strong><br/><code class="inline">${c.id}</code></td>
+       <td class="mono" style="font-size:12px;">${c.phase}</td>
+       <td style="font-size:12.2px;">${c.ins}</td>
+       <td style="font-size:12.2px;">${c.outs}</td>
+       <td style="font-size:12.2px; color:#d3dced;">${c.runner}</td></tr>`
+    ).join("");
+
+    document.getElementById("models-tbody").innerHTML = MODELS.map(m =>
+      `<tr><td><code class="inline">${m.id}</code></td><td>${m.role}</td><td class="mono" style="font-size:11.5px; color:#cbd5e1;">${m.file}</td>
+       <td class="mono">${m.gb} GB</td><td>${m.lic}</td>
+       <td>${m.ok ? '<span class="badge b-green">✓ Sạch</span>' : '<span class="badge b-rose">Chỉ test</span>'}</td></tr>`
+    ).join("");
+
+    document.getElementById("db-domains-wrap").innerHTML = DB_DOMAINS.map(d =>
+      `<div class="db-card" style="border-top:3px solid ${d.color};">
+        <h4><span>${d.title}</span><span class="badge" style="background:rgba(255,255,255,0.06); color:${d.color};">${d.count}</span></h4>
+        ${d.tables.map(([name, desc]) => `<div class="db-table-item"><code>${name}</code><div style="color:var(--text-muted); margin-top:2px;">${desc}</div></div>`).join("")}
+      </div>`
+    ).join("");
+
+    selectStage("s1");
+    renderPilotTabs(1);
+    renderDagTemplate(1);
+    filterGlossary("");
+  </script>
+</body>
+</html>

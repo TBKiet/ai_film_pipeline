@@ -1,0 +1,53 @@
+{
+  "episode_id": "c1c5da44-fe23-4594-bf52-7a1e8f340a4b",
+  "title_vi": "Đi Thi Trạng Nguyên — Đại Việt Thế Kỷ 18",
+  "aspect_ratio": "16:9",
+  "target_duration_sec": 20,
+  "raw_script_vi": "Thế kỷ mười tám, sĩ tử bốn phương hướng về Thăng Long. Giữa trường thi mênh mông, hàng vạn nho sinh ứng thí. Trong lều tre mưa gió, nét bút gửi trọn đèn sách. Trống đại lễ vang rền, vinh danh tân Trạng Nguyên Đại Việt.",
+  "shots": [
+    {
+      "shot_index": 1,
+      "time_window": "00-05s",
+      "duration_sec": 5.0,
+      "shot_type": "EXTREME_WIDE",
+      "camera_motion": "SLOW_AERIAL_PUSH",
+      "scene_desc_vi": "Breathtaking high aerial wide shot of historical 18th-century Thang Long imperial citadel in Dai Viet (Lê Trung Hưng period, Northern Vietnam). Restrained traditional Northern Vietnamese wooden palace pavilions, weathered moss-covered terracotta tiled roofs, aged gray-and-brick masonry citadel walls and multi-arched Doan Mon style brick gate, surrounded by vast green rice paddies, dense bamboo groves, village ponds, narrow ancient brick roads and misty limestone mountains under soft volumetric morning mist. Distant tiny silhouettes of Vietnamese Nho sinh scholars walking along the brick road carrying woven bamboo examination tents (lều chõng) and wooden book boxes toward the capital. Rich earthy color palette of dark aged wood, brick red, moss green, muted gold. Dramatic natural sunrise light, photorealistic live-action 4K historical epic film, 35mm lens, shallow atmospheric haze, zero text.",
+      "narration_line_vi": "Thế kỷ mười tám, sĩ tử bốn phương hướng về Thăng Long.",
+      "sfx_cue_vi": "Gió sớm đồng quê Bắc Bộ, chim hót xa, tiếng bước chân trên đường gạch cổ",
+      "sfx_cue_en": "gentle morning breeze over northern rice fields, distant birds, soft footsteps on ancient brick road, atmospheric historical ambience"
+    },
+    {
+      "shot_index": 2,
+      "time_window": "05-10s",
+      "duration_sec": 5.0,
+      "shot_type": "EXTREME_WIDE",
+      "camera_motion": "SWEEPING_AERIAL_PAN",
+      "scene_desc_vi": "Vast sweeping aerial wide shot of an enormous 18th-century Dai Viet imperial examination ground on a flat earthen plain in Northern Vietnam. Organized examination wards partitioned by long woven bamboo fences, rustic tall wooden watchtowers, and a traditional tiled-roof Northern Vietnamese examiner pavilion in the background. Thousands of Vietnamese scholars wearing muted indigo, brown, and dark earthy traditional cross-collar ao giao linh and round-collar ao vien linh robes with traditional cloth headbands and topknot hair buns (NO Manchu braids, NO Qing queue hairstyles) sit neatly in endless orderly rows inside small woven bamboo examination tents (lều chõng) with low bamboo cots. Vietnamese court officials in dark ceremonial robes supervise along the central dirt avenue. Volumetric overcast morning light breaking over misty bamboo horizon, earthy palette of dark wood, brick red, bamboo tan, moss green. Photorealistic 4K live-action historical epic cinematography, zero text.",
+      "narration_line_vi": "Giữa trường thi mênh mông, hàng vạn nho sinh ứng thí.",
+      "sfx_cue_vi": "Tiếng trống khai trường xa vọng, tiếng xào xạc hàng nghìn lều tre và gió thổi qua bãi thi",
+      "sfx_cue_en": "distant resonant Vietnamese ceremonial drum, vast subtle crowd rustling, woven bamboo tent creaking in wind, open plain ambience"
+    },
+    {
+      "shot_index": 3,
+      "time_window": "10-15s",
+      "duration_sec": 5.0,
+      "shot_type": "CLOSE_UP",
+      "camera_motion": "SUBTLE_PUSH_IN",
+      "scene_desc_vi": "Intimate dramatic cinematic close-up inside a small weathered woven bamboo examination tent (lều chõng) during heavy rain and wind outside in 18th-century Dai Viet. A weary yet deeply focused young Vietnamese scholar wearing damp dark indigo traditional cross-collar ao giao linh robe and black cloth headband (topknot hair, authentic Vietnamese features, NO Qing shaved forehead or braid) bends over a low wooden desk, steadily brushing classical ink strokes with a traditional bamboo calligraphy brush onto textured dó paper beside a carved dark stone inkstone, ink stick, and aged wooden book box. Raindrops trickle down the thatched bamboo eaves; warm dim natural storm light filters into the tent while blurred rows of other scholars in bamboo tents endure the rain outside. Rich earthy dark wood, charcoal ink, rain-soaked moss green, muted skin tones. Ultra-realistic 4K live-action historical drama, 50mm shallow depth of field, natural film grain, zero subtitles or floating text.",
+      "narration_line_vi": "Trong lều tre mưa gió, nét bút gửi trọn đèn sách.",
+      "sfx_cue_vi": "Tiếng mưa rơi rả rích trên mái lều lá, gió rít nhẹ, tiếng bút lông lướt trên giấy dó",
+      "sfx_cue_en": "steady rain pattering on thatched bamboo roof, soft wind gust, crisp calligraphy brush gliding on textured paper, intimate quiet tension"
+    },
+    {
+      "shot_index": 4,
+      "time_window": "15-20s",
+      "duration_sec": 5.0,
+      "shot_type": "WIDE",
+      "camera_motion": "SLOW_CRANE_UP",
+      "scene_desc_vi": "Majestic cinematic wide shot inside a grand yet restrained 18th-century Dai Viet imperial palace courtyard paved with ancient red-brown Bat Trang bricks in Thang Long. Traditional Northern Vietnamese timber palace halls with dark lacquered wooden columns, carved Vietnamese dragon motifs in stone balustrades, and aged moss-dusted terracotta tiled roofs (authentic Vietnamese architecture, NOT Chinese Forbidden City). At center, the newly appointed Vietnamese Trạng Nguyên scholar stands proudly receiving imperial recognition, wearing authentic 18th-century Dai Viet royal ceremonial court attire (deep vermilion-and-muted-gold embroidered ao vien linh robe with official rank badge and traditional Vietnamese winged phốc đầu cap). Solemn rows of Vietnamese court officials stand in formation on both sides next to large traditional Vietnamese wooden ceremonial drums on red frames. Glorious golden late-afternoon sunlight beams diagonally through gentle mist and incense smoke across the brick courtyard. Rich earthy palette of dark wood, brick red, muted gold, moss green. Photorealistic 4K historical epic film, natural depth of field, zero text.",
+      "narration_line_vi": "Trống đại lễ vang rền, vinh danh tân Trạng Nguyên Đại Việt.",
+      "sfx_cue_vi": "Tiếng trống đại lễ Việt Nam vang trầm hùng, âm hưởng đàn bầu đàn nguyệt trang nghiêm, tiếng gió sân điện",
+      "sfx_cue_en": "deep resonant Vietnamese ceremonial imperial drums booming in brick courtyard, solemn traditional stringed court music swell, majestic reverberation"
+    }
+  ]
+}

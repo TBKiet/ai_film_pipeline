@@ -1,0 +1,38 @@
+# Secrets & Credentials (NEVER commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*_ed25519
+*_rsa
+
+# AI Models, Proprietary LoRAs & Large Media
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.bin
+*.gguf
+*.mp4
+*.mov
+*.wav
+*.mp3
+
+# Python & Node
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+.next/
+dist/
+build/
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+*.swp
+
+# Local scratch & agent working files
+.scratch/

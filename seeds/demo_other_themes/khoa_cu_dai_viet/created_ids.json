@@ -1,0 +1,53 @@
+{
+  "theme_id": "d002e4fe-5886-4c38-a972-025ffb6b099a",
+  "style_pack_id": "c00d1dfc-40a0-44dd-8773-ff12633707b8",
+  "style_pack_version_id": "54f6f5fa-ff0a-426c-8a63-2a405e898c9a",
+  "series_id": "614455c7-7ec0-4f65-90de-304686f9911e",
+  "episode_id": "c1c5da44-fe23-4594-bf52-7a1e8f340a4b",
+  "uploaded_refs": [
+    {
+      "episode_id": "c1c5da44-fe23-4594-bf52-7a1e8f340a4b",
+      "category": "ref",
+      "filename": "ref_s1_thang_long.jpg",
+      "size_bytes": 443427,
+      "r2_key": "episodes/c1c5da44-fe23-4594-bf52-7a1e8f340a4b/uploads/ref/ref_s1_thang_long.jpg",
+      "r2_uploaded": true,
+      "local_path": "/Users/Kiet/Documents/Code/Vibe_coding/AI_film_pipeline/.scratch/dag_runtime/c1c5da44-fe23-4594-bf52-7a1e8f340a4b/uploads/ref/ref_s1_thang_long.jpg",
+      "url": "/episodes/c1c5da44-fe23-4594-bf52-7a1e8f340a4b/assets/files/ref/ref_s1_thang_long.jpg",
+      "attached_ref_node_id": null
+    },
+    {
+      "episode_id": "c1c5da44-fe23-4594-bf52-7a1e8f340a4b",
+      "category": "ref",
+      "filename": "ref_s2_truong_thi.jpg",
+      "size_bytes": 333490,
+      "r2_key": "episodes/c1c5da44-fe23-4594-bf52-7a1e8f340a4b/uploads/ref/ref_s2_truong_thi.jpg",
+      "r2_uploaded": true,
+      "local_path": "/Users/Kiet/Documents/Code/Vibe_coding/AI_film_pipeline/.scratch/dag_runtime/c1c5da44-fe23-4594-bf52-7a1e8f340a4b/uploads/ref/ref_s2_truong_thi.jpg",
+      "url": "/episodes/c1c5da44-fe23-4594-bf52-7a1e8f340a4b/assets/files/ref/ref_s2_truong_thi.jpg",
+      "attached_ref_node_id": null
+    },
+    {
+      "episode_id": "c1c5da44-fe23-4594-bf52-7a1e8f340a4b",
+      "category": "ref",
+      "filename": "ref_s3_nho_sinh_giao_linh.png",
+      "size_bytes": 342421,
+      "r2_key": "episodes/c1c5da44-fe23-4594-bf52-7a1e8f340a4b/uploads/ref/ref_s3_nho_sinh_giao_linh.png",
+      "r2_uploaded": true,
+      "local_path": "/Users/Kiet/Documents/Code/Vibe_coding/AI_film_pipeline/.scratch/dag_runtime/c1c5da44-fe23-4594-bf52-7a1e8f340a4b/uploads/ref/ref_s3_nho_sinh_giao_linh.png",
+      "url": "/episodes/c1c5da44-fe23-4594-bf52-7a1e8f340a4b/assets/files/ref/ref_s3_nho_sinh_giao_linh.png",
+      "attached_ref_node_id": null
+    },
+    {
+      "episode_id": "c1c5da44-fe23-4594-bf52-7a1e8f340a4b",
+      "category": "ref",
+      "filename": "ref_s4_tan_khoa_xung_danh.jpg",
+      "size_bytes": 219735,
+      "r2_key": "episodes/c1c5da44-fe23-4594-bf52-7a1e8f340a4b/uploads/ref/ref_s4_tan_khoa_xung_danh.jpg",
+      "r2_uploaded": true,
+      "local_path": "/Users/Kiet/Documents/Code/Vibe_coding/AI_film_pipeline/.scratch/dag_runtime/c1c5da44-fe23-4594-bf52-7a1e8f340a4b/uploads/ref/ref_s4_tan_khoa_xung_danh.jpg",
+      "url": "/episodes/c1c5da44-fe23-4594-bf52-7a1e8f340a4b/assets/files/ref/ref_s4_tan_khoa_xung_danh.jpg",
+      "attached_ref_node_id": null
+    }
+  ]
+}

@@ -1,0 +1,105 @@
+@import "tailwindcss";
+@import "@xyflow/react/dist/style.css";
+
+:root {
+  --studio-bg: #0b0d10;
+  --studio-surface: #12161c;
+  --studio-elevated: #181e26;
+  --studio-border: #252e3b;
+  --studio-text: #eceef2;
+  --studio-muted: #93a0b4;
+  --studio-amber: #e5a04b;
+  --studio-amber-soft: rgba(229, 160, 75, 0.16);
+
+  --port-text: #a855f7;
+  --port-style: #10b981;
+  --port-image: #3b82f6;
+  --port-video: #f97316;
+  --port-audio: #eab308;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--studio-bg);
+  color: var(--studio-text);
+  font-family: var(--font-be-vietnam-pro), ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-editorial {
+  font-family: var(--font-merriweather), Georgia, serif;
+}
+
+.font-mono-tech {
+  font-family: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Hiệu ứng dây dẫn đang truyền dữ liệu trên DAG Canvas */
+@keyframes wireFlow {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.react-flow__edge.wire-running .react-flow__edge-path {
+  stroke-dasharray: 7 5;
+  animation: wireFlow 0.75s linear infinite;
+  filter: drop-shadow(0 0 6px currentColor);
+}
+
+.react-flow__background {
+  background-color: #0b0d10;
+}
+
+.react-flow__controls {
+  background: #12161c !important;
+  border: 1px solid #252e3b !important;
+  border-radius: 10px !important;
+  overflow: hidden;
+}
+
+.react-flow__controls-button {
+  background: #12161c !important;
+  border-bottom: 1px solid #252e3b !important;
+  color: #eceef2 !important;
+  fill: #eceef2 !important;
+}
+
+.react-flow__controls-button:hover {
+  background: #1d2530 !important;
+}
+
+.react-flow__minimap {
+  background: #10141a !important;
+  border: 1px solid #252e3b !important;
+  border-radius: 10px !important;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0e1217;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #273140;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #38465a;
+}

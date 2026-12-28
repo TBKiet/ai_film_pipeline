@@ -1,0 +1,114 @@
+[
+  {
+    "category": "LANDSCAPE",
+    "vi_keyword": "lòng chảo Mường Thanh",
+    "en_visual_expansion": "vast Dien Bien Phu Muong Thanh valley basin ringed by steep misty Northwest Vietnam limestone mountains, low drifting dawn fog",
+    "negative_terms": "desert, palm beach, skyscrapers, Mekong delta coconut groves",
+    "priority": 100,
+    "is_active": true
+  },
+  {
+    "category": "LANDSCAPE",
+    "vi_keyword": "đồi đất đỏ A1",
+    "en_visual_expansion": "scarred red-clay Northwest Vietnamese hilltop (Hill A1) with burnt dry grass, muddy slopes, faint wisps of pale battlefield smoke",
+    "negative_terms": "snowy mountain, clean golf hill, modern monument",
+    "priority": 95,
+    "is_active": true
+  },
+  {
+    "category": "LANDSCAPE",
+    "vi_keyword": "núi rừng Tây Bắc",
+    "en_visual_expansion": "layered rugged Northwest Vietnam misty mountain ridges covered in dark olive jungle and bamboo groves under cool dawn clouds",
+    "negative_terms": "pine alpine peaks, European Alps, desert canyon",
+    "priority": 80,
+    "is_active": true
+  },
+  {
+    "category": "ARCHITECTURE",
+    "vi_keyword": "giao thông hào",
+    "en_visual_expansion": "deep muddy red-clay 1954 zigzag trench reinforced with rough bamboo stakes and timber logs winding across hillside",
+    "negative_terms": "modern concrete trench, pristine walls, brick European castle",
+    "priority": 95,
+    "is_active": true
+  },
+  {
+    "category": "ARCHITECTURE",
+    "vi_keyword": "hầm chữ A",
+    "en_visual_expansion": "dim underground timber A-frame dugout bunker reinforced with rough wooden logs and packed red earth walls, warm flickering oil lamp glow",
+    "negative_terms": "modern concrete room, fluorescent light, metallic bunker",
+    "priority": 95,
+    "is_active": true
+  },
+  {
+    "category": "PROP",
+    "vi_keyword": "mũ nan bọc lưới",
+    "en_visual_expansion": "hand-woven Vietnamese bamboo helmet covered with twine camouflage netting and fresh jungle leaves",
+    "negative_terms": "US M1 steel helmet, modern tactical helmet, medieval helmet",
+    "priority": 95,
+    "is_active": true
+  },
+  {
+    "category": "PROP",
+    "vi_keyword": "xe đạp thồ",
+    "en_visual_expansion": "1950s heavy-duty modified cargo bicycle reinforced with bamboo poles carrying strapped canvas rice sacks on muddy forest trail",
+    "negative_terms": "modern mountain bike, motorcycle, electric scooter",
+    "priority": 95,
+    "is_active": true
+  },
+  {
+    "category": "PROP",
+    "vi_keyword": "đèn dầu",
+    "en_visual_expansion": "small weathered tin kerosene oil lamp casting a fragile warm amber flame inside a dark earthen shelter",
+    "negative_terms": "LED flashlight, neon bulb, modern desk lamp",
+    "priority": 85,
+    "is_active": true
+  },
+  {
+    "category": "PROP",
+    "vi_keyword": "bếp Hoàng Cầm",
+    "en_visual_expansion": "concealed earthen underground smokeless field stove (Hoang Cam stove) dispersing thin pale mist through dug trenches in bamboo forest",
+    "negative_terms": "gas stove, stainless steel kitchen",
+    "priority": 90,
+    "is_active": true
+  },
+  {
+    "category": "PROP",
+    "vi_keyword": "pháo kéo dây thừng",
+    "en_visual_expansion": "1950s vintage field artillery gun hauled uphill along a muddy jungle track using thick hemp ropes and wooden chocks",
+    "negative_terms": "modern self-propelled howitzer, missile launcher, US tank 1968",
+    "priority": 90,
+    "is_active": true
+  },
+  {
+    "category": "COSTUME",
+    "vi_keyword": "áo trấn thủ",
+    "en_visual_expansion": "faded olive-drab quilted cotton padded Vietnamese 1954 resistance vest worn over weathered khaki field shirt",
+    "negative_terms": "modern digital camo, shiny costume, Red Army modern uniform",
+    "priority": 90,
+    "is_active": true
+  },
+  {
+    "category": "WEATHER",
+    "vi_keyword": "sương sớm",
+    "en_visual_expansion": "dense cold silver dawn mist clinging to valley floors and wet bamboo leaves, soft diffused backlit morning rays",
+    "negative_terms": "harsh midday tropical beach glare, neon fog",
+    "priority": 70,
+    "is_active": true
+  },
+  {
+    "category": "NEGATIVE_GUARDRAIL",
+    "vi_keyword": "lai_trung_quoc",
+    "en_visual_expansion": "",
+    "negative_terms": "Chinese curved pagoda roof, red lanterns, Chinese characters, hanzi, ancient Chinese dynasty costume, wuxia architecture",
+    "priority": 100,
+    "is_active": true
+  },
+  {
+    "category": "NEGATIVE_GUARDRAIL",
+    "vi_keyword": "sai_thoi_ky_1968",
+    "en_visual_expansion": "",
+    "negative_terms": "US Huey helicopter, M16 rifle, American GI soldiers, jet aircraft, modern armored vehicles, Southern Vietnam Mekong coconut palms, power lines",
+    "priority": 100,
+    "is_active": true
+  }
+]

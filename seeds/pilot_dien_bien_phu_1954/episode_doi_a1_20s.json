@@ -1,0 +1,59 @@
+{
+  "episode_number": 1,
+  "title_vi": "Đêm trước giờ nổ súng — Đồi A1 (1954)",
+  "aspect_ratio": "9:16",
+  "target_duration_sec": 20,
+  "dynamic_brief_values": {
+    "historical_moment": "Trận Điện Biên Phủ (1954)",
+    "region": "Tây Bắc núi rừng & lòng chảo",
+    "weather": "Sương sớm mù dày",
+    "film_stock": "Phim nhựa 35mm Kodak cổ"
+  },
+  "raw_script_vi": "Tập phim 20 giây khắc họa bầu không khí tĩnh lặng đầy căng thẳng trước giờ nổ súng tại lòng chảo Mường Thanh và ngọn đồi đất đỏ A1 tháng Ba năm 1954.",
+  "shots": [
+    {
+      "shot_index": 1,
+      "time_window": "00-05s",
+      "duration_sec": 5.0,
+      "shot_type": "EXTREME_WIDE",
+      "camera_motion": "SLOW_AERIAL_DRIFT",
+      "scene_desc_vi": "Sương sớm dày đặc phủ xuống lòng chảo Mường Thanh và núi rừng Tây Bắc trùng điệp, xa xa vài dải khói mảnh bốc lên từ đồi đất đỏ A1 dưới ánh bình minh xám ấm.",
+      "narration_line_vi": "Tháng Ba năm năm tư... lòng chảo Mường Thanh chìm trong sương lạnh.",
+      "sfx_cue_vi": "gió núi nhẹ qua rừng tre, tiếng chim sớm rất xa",
+      "sfx_cue_en": "gentle mountain wind blowing through bamboo forest, very distant morning birds"
+    },
+    {
+      "shot_index": 2,
+      "time_window": "05-10s",
+      "duration_sec": 5.0,
+      "shot_type": "MEDIUM_WIDE",
+      "camera_motion": "SLOW_DOLLY_IN",
+      "scene_desc_vi": "Đường giao thông hào đất đỏ kè tre nứa chạy ngoằn ngoèo xuyên triền đồi, vài bóng lưng bộ đội mặc áo trấn thủ, đội mũ nan bọc lưới cài lá ngụy trang bước lặng lẽ vào màn sương sớm.",
+      "narration_line_vi": "Hàng trăm cây số hào đất đỏ âm thầm tiến sát chân đồi.",
+      "sfx_cue_vi": "tiếng bước chân nhẹ trên đất bùn ướt, lá rừng sột soạt",
+      "sfx_cue_en": "soft footsteps on wet mud trench, quiet rustling forest leaves"
+    },
+    {
+      "shot_index": 3,
+      "time_window": "10-15s",
+      "duration_sec": 5.0,
+      "shot_type": "ATMOSPHERIC_CLOSE",
+      "camera_motion": "SUBTLE_HANDHELD",
+      "scene_desc_vi": "Chiếc đèn dầu nhỏ cháy leo lắt trong căn hầm chữ A kè gỗ, ánh sáng vàng ấm hắt lên chiếc mũ nan bọc lưới và vòng bánh xe đạp thồ lấm bùn đất.",
+      "narration_line_vi": "Dưới ánh đèn dầu trong hầm đất, từng vòng xe thồ vẫn nối dài qua đêm rừng.",
+      "sfx_cue_vi": "tiếng lửa đèn dầu tách tách khẽ, tiếng nan hoa xe đạp kẽo kẹt xa",
+      "sfx_cue_en": "subtle crackling kerosene oil lamp flame, faint creaking vintage bicycle wheel"
+    },
+    {
+      "shot_index": 4,
+      "time_window": "15-20s",
+      "duration_sec": 5.0,
+      "shot_type": "LOW_WIDE",
+      "camera_motion": "SLOW_TILT_UP",
+      "scene_desc_vi": "Sườn đồi đất đỏ A1 lúc chập tối, gió thổi qua bụi cỏ cháy và khói mờ, phía chân trời ánh chớp pháo sáng lóe xa làm nổi bật bóng ngọn đồi sừng sững.",
+      "narration_line_vi": "Và từ ngọn đồi đất đỏ ấy... lịch sử đã sang trang.",
+      "sfx_cue_vi": "tiếng gió rít trầm, một tiếng pháo dội âm vang rất xa",
+      "sfx_cue_en": "low wind blowing across dry grass hilltop, very distant muffled artillery rumble"
+    }
+  ]
+}

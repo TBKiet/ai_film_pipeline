@@ -1,0 +1,74 @@
+[
+  {
+    "filename": "01_hoang_thanh_thang_long.jpg",
+    "scene": "Cảnh 1 (0-5s) — Kinh thành Thăng Long",
+    "title": "Hoàng Thành Thăng Long — Khu Trung Tâm (Đoan Môn)",
+    "license": "CC BY 2.0 (Wikimedia Commons)",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/Central_Sector_of_the_Imperial_Citadel_of_Thang_Long_-_Hanoi.jpg/1280px-Central_Sector_of_the_Imperial_Citadel_of_Thang_Long_-_Hanoi.jpg",
+    "size_bytes": 360794,
+    "local_path": "seeds/demo_other_themes/khoa_cu_dai_viet/refs/01_hoang_thanh_thang_long.jpg"
+  },
+  {
+    "filename": "02_van_mieu_quoc_tu_giam.jpg",
+    "scene": "Cảnh 1 & 4 — Kiến trúc Đại Việt & sân triều",
+    "title": "Văn Miếu - Quốc Tử Giám Hà Nội",
+    "license": "CC BY-SA (Wikimedia Commons)",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Van_Mieu_temple_of_Hanoi_in_2015_B_27.jpg/1280px-Van_Mieu_temple_of_Hanoi_in_2015_B_27.jpg",
+    "size_bytes": 190754,
+    "local_path": "seeds/demo_other_themes/khoa_cu_dai_viet/refs/02_van_mieu_quoc_tu_giam.jpg"
+  },
+  {
+    "filename": "03_truong_thi_ha_nam_1897_toan_canh.jpg",
+    "scene": "Cảnh 2 (5-10s) — Toàn cảnh trường thi hàng vạn lều chõng",
+    "title": "Trường thi Hà Nam, Khoa thi Hương năm 1897 (Firmin-André Salles)",
+    "license": "Public Domain (Wikimedia Commons)",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/Tr%C6%B0%E1%BB%9Dng_thi_H%C3%A0_Nam%2C_Khoa_thi_H%C6%B0%C6%A1ng_n%C4%83m_1897.jpg/1280px-Tr%C6%B0%E1%BB%9Dng_thi_H%C3%A0_Nam%2C_Khoa_thi_H%C6%B0%C6%A1ng_n%C4%83m_1897.jpg",
+    "size_bytes": 313107,
+    "local_path": "seeds/demo_other_themes/khoa_cu_dai_viet/refs/03_truong_thi_ha_nam_1897_toan_canh.jpg"
+  },
+  {
+    "filename": "04_truong_thi_nam_dinh_1897_choi_canh.jpg",
+    "scene": "Cảnh 2 (5-10s) — Nhà Thập Đạo, chòi canh & phân khu trường thi",
+    "title": "Trường thi Nam Định 1897 — Đại lộ chia vi, nhà giám khảo & chòi canh",
+    "license": "Public Domain (Wikimedia Commons)",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/05/Tonkin._Nam-Dinh%2C_avenue_transversale%2C_pavillon_des_examinateurs_et_mirador_de_surveillance%2C_au_Camp_des_lettr%C3%A9s.jpg/1280px-Tonkin._Nam-Dinh%2C_avenue_transversale%2C_pavillon_des_examinateurs_et_mirador_de_surveillance%2C_au_Camp_des_lettr%C3%A9s.jpg",
+    "size_bytes": 276705,
+    "local_path": "seeds/demo_other_themes/khoa_cu_dai_viet/refs/04_truong_thi_nam_dinh_1897_choi_canh.jpg"
+  },
+  {
+    "filename": "05_thi_huong_1888_leu_chong.jpg",
+    "scene": "Cảnh 2 & 3 — Lều chõng sĩ tử san sát",
+    "title": "Trường thi Hương năm 1888",
+    "license": "Public Domain (Wikimedia Commons)",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/ThiHuong1888.jpg/1280px-ThiHuong1888.jpg",
+    "size_bytes": 616283,
+    "local_path": "seeds/demo_other_themes/khoa_cu_dai_viet/refs/05_thi_huong_1888_leu_chong.jpg"
+  },
+  {
+    "filename": "06_nho_sinh_leu_chong_the_ky_19.jpg",
+    "scene": "Cảnh 3 (10-15s) — Nho sinh trong lều chõng làm bài thi",
+    "title": "Nho sinh Việt Nam tham dự khoa cử thế kỷ 19",
+    "license": "Public Domain (Wikimedia Commons)",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/6/6f/19%E4%B8%96%E7%B4%80%E6%9C%AB%E5%8F%83%E8%88%87%E7%A7%91%E8%88%89%E8%80%83%E8%A9%A6%E7%9A%84%E8%B6%8A%E5%8D%97%E5%84%92%E7%94%9F.jpg",
+    "size_bytes": 212886,
+    "local_path": "seeds/demo_other_themes/khoa_cu_dai_viet/refs/06_nho_sinh_leu_chong_the_ky_19.jpg"
+  },
+  {
+    "filename": "07_giang_hoc_do_co_phuc_le.png",
+    "scene": "Cảnh 3 & 4 — Cổ phục áo giao lĩnh Nho sinh thời Lê (thế kỷ 18)",
+    "title": "Tranh cổ Giảng Học Đồ (tư liệu cổ phục thời Lê)",
+    "license": "Public Domain (Wikimedia Commons)",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/0/03/Gi%E1%BA%A3ng_h%E1%BB%8Dc_%C4%91%E1%BB%93.png",
+    "size_bytes": 580176,
+    "local_path": "seeds/demo_other_themes/khoa_cu_dai_viet/refs/07_giang_hoc_do_co_phuc_le.png"
+  },
+  {
+    "filename": "08_tan_khoa_mu_ao_xung_danh.jpg",
+    "scene": "Cảnh 4 (15-20s) — Vinh quang Trạng Nguyên / Tân khoa đội mũ áo triều phục",
+    "title": "Các sĩ tử thi đậu ở trường thi Nam Định sau khi được cấp mũ áo",
+    "license": "Public Domain (Wikimedia Commons)",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/c/c3/C%C3%A1c_th%C3%AD_sinh_thi_%C4%91%E1%BA%ADu_%E1%BB%9F_tr%C6%B0%E1%BB%9Dng_thi_Nam_%C4%90%E1%BB%8Bnh_sau_khi_%C4%91%C6%B0%E1%BB%A3c_c%E1%BA%A5p_m%C5%A9_%C3%A1o.jpg",
+    "size_bytes": 287377,
+    "local_path": "seeds/demo_other_themes/khoa_cu_dai_viet/refs/08_tan_khoa_mu_ao_xung_danh.jpg"
+  }
+]

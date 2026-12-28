@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vnfilm.local/schemas/dynamic_brief.schema.json",
+  "title": "DynamicBriefSchema",
+  "description": "Cấu trúc form nhập liệu động theo chủ đề (themes.brief_schema_json — 0% hardcode).",
+  "type": "object",
+  "required": ["fields"],
+  "properties": {
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "label_vi", "type"],
+        "properties": {
+          "key": { "type": "string", "minLength": 1 },
+          "label_vi": { "type": "string", "minLength": 1 },
+          "type": {
+            "type": "string",
+            "enum": ["select", "text", "textarea", "number", "boolean"]
+          },
+          "required": { "type": "boolean", "default": true },
+          "options": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    }
+  }
+}

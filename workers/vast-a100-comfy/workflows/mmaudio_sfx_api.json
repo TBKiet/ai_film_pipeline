@@ -1,0 +1,42 @@
+{
+  "_meta": {
+    "workflow_id": "mmaudio_sfx_sync_v1",
+    "base_model": "mmaudio_large_44k_v2",
+    "license": "MIT",
+    "commercial_allowed": true,
+    "placeholders": ["__INPUT_VIDEO__", "__SFX_PROMPT__", "__DURATION_SEC__", "__SEED__"]
+  },
+  "1": {
+    "class_type": "MMAudioModelLoader",
+    "inputs": {
+      "mmaudio_model": "mmaudio_large_44k_v2.pth",
+      "base_precision": "fp16"
+    }
+  },
+  "2": {
+    "class_type": "VHS_LoadVideo",
+    "inputs": {
+      "video": "__INPUT_VIDEO__"
+    }
+  },
+  "3": {
+    "class_type": "MMAudioSampler",
+    "inputs": {
+      "mmaudio_model": ["1", 0],
+      "images": ["2", 0],
+      "prompt": "__SFX_PROMPT__",
+      "negative_prompt": "speech, voiceover, singing, harsh distortion",
+      "duration": "__DURATION_SEC__",
+      "steps": 25,
+      "cfg": 4.5,
+      "seed": "__SEED__"
+    }
+  },
+  "4": {
+    "class_type": "SaveAudio",
+    "inputs": {
+      "audio": ["3", 0],
+      "filename_prefix": "vnfilm_sfx_mmaudio"
+    }
+  }
+}

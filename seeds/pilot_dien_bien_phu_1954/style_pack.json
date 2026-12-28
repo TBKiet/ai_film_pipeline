@@ -1,0 +1,33 @@
+{
+  "theme_slug": "lich-su-thoi-chien",
+  "slug": "vn-dien-bien-phu-1954",
+  "name_vi": "Trận Điện Biên Phủ (1954)",
+  "version_tag": "v0.1-alpha",
+  "status": "TUNING",
+  "description_vi": "Gói phong cách phim nhựa 35mm tái hiện bối cảnh Tây Bắc, lòng chảo Mường Thanh, giao thông hào đất đỏ và đạo cụ lịch sử năm 1954.",
+  "trigger_token": "vn_dbp1954_style",
+  "max_character_focus_pct": 20,
+  "visual_config_json": {
+    "base_image_model": "qwen_image_v1",
+    "base_video_model": "wan2.2_i2v_a14b_fp8",
+    "aspect_ratio_default": "9:16",
+    "preferred_shot_types": ["EXTREME_WIDE", "MEDIUM_WIDE", "ATMOSPHERIC_CLOSE", "LOW_WIDE"],
+    "camera_style_en": "35mm vintage Kodak film photography, natural mist lighting, subtle film grain, muted red-earth clay and deep olive moss palette, historical documentary realism, no close-up talking faces",
+    "failure_tags_watch": ["lai_trung_quoc", "sai_thoi_ky_1968", "mau_khong_dong_nhat"],
+    "negative_base_en": "Chinese curved pagoda roof, red lanterns, Chinese characters, hanzi, US Huey helicopter, M16 rifle, modern tank, jet fighter, US M1 steel helmet, Mekong palm trees, modern tactical camo, plastic skin, anime, glossy CGI, neon lights"
+  },
+  "post_preset_json": {
+    "tail_trim_sec": 0.3,
+    "lut_file": "assets/kodak_35mm_warm_1954.cube",
+    "grain_strength": 8,
+    "target_lufs": -14.0,
+    "true_peak_db": -1.5,
+    "lra": 11.0,
+    "bgm_ducking_db": -18.0,
+    "subtitle_font": "Arial Unicode MS",
+    "subtitle_font_size": 20,
+    "safe_zone_margin_v": 75,
+    "safe_zone_margin_r": 90
+  },
+  "director_system_prompt": "Bạn là đạo diễn hình ảnh cho dòng phim ngắn tư liệu lịch sử 15-20 giây. Luôn ưu tiên kể chuyện bằng không gian, địa hình, thời tiết và đạo cụ đặc trưng (nhân vật tối đa 20%, chỉ dùng bóng lưng hoặc dáng xa, không cận mặt đối thoại). Giữ đúng độ chính xác thời kỳ và tuyệt đối tránh yếu tố lai văn hóa ngoại quốc hoặc sai giai đoạn lịch sử."
+}

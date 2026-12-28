@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vnfilm.local/schemas/dag_graph.schema.json",
+  "title": "DAGNodeGraph",
+  "description": "Đồ thị luồng dữ liệu kiểu ComfyUI tinh gọn với 5 loại cổng màu và 9 khối sáng tạo chuẩn.",
+  "type": "object",
+  "required": ["nodes", "edges"],
+  "properties": {
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "position"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "type": {
+            "type": "string",
+            "enum": [
+              "script",
+              "stylepack",
+              "ref_image",
+              "prompt_card",
+              "ai_director",
+              "gen_keyframe",
+              "gen_video",
+              "gen_audio",
+              "post_export"
+            ]
+          },
+          "label_vi": { "type": "string" },
+          "position": {
+            "type": "object",
+            "required": ["x", "y"],
+            "properties": {
+              "x": { "type": "number" },
+              "y": { "type": "number" }
+            }
+          },
+          "config": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "source", "sourceHandle", "target", "targetHandle", "portType"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "source": { "type": "string", "minLength": 1 },
+          "sourceHandle": { "type": "string", "minLength": 1 },
+          "target": { "type": "string", "minLength": 1 },
+          "targetHandle": { "type": "string", "minLength": 1 },
+          "portType": {
+            "type": "string",
+            "enum": ["text", "style", "image", "video", "audio"]
+          }
+        }
+      }
+    }
+  }
+}

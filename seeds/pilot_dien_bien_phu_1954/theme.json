@@ -1,0 +1,65 @@
+{
+  "slug": "lich-su-thoi-chien",
+  "name_vi": "Lịch sử & Thời chiến Việt Nam",
+  "description_vi": "Chủ đề phim ngắn lịch sử điện ảnh 15–20 giây, ưu tiên không gian, địa hình và đạo cụ biểu tượng theo từng giai đoạn lịch sử Việt Nam.",
+  "brief_schema_json": {
+    "fields": [
+      {
+        "key": "historical_moment",
+        "label_vi": "Sự kiện / Giai đoạn",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Trận Điện Biên Phủ (1954)",
+          "Chiến dịch Việt Bắc (1947)",
+          "Đường Trường Sơn (1968)",
+          "Hà Nội 12 Ngày Đêm (1972)"
+        ]
+      },
+      {
+        "key": "region",
+        "label_vi": "Vùng miền bối cảnh",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Tây Bắc núi rừng & lòng chảo",
+          "Đồng bằng Bắc Bộ",
+          "Trung Bộ đất đỏ",
+          "Nam Bộ sông nước"
+        ]
+      },
+      {
+        "key": "weather",
+        "label_vi": "Thời tiết / Không khí",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Sương sớm mù dày",
+          "Chập tối khói pháo",
+          "Mưa rừng bùn lầy",
+          "Bình minh tĩnh lặng"
+        ]
+      },
+      {
+        "key": "film_stock",
+        "label_vi": "Chất liệu màu phim",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Phim nhựa 35mm Kodak cổ",
+          "Tư liệu độ bão hòa thấp",
+          "Điện ảnh tả thực"
+        ]
+      }
+    ]
+  },
+  "default_guardrails_json": [
+    "Chinese curved pagoda roof",
+    "red Chinese lanterns",
+    "Chinese characters",
+    "hanzi",
+    "modern skyscrapers",
+    "neon lighting",
+    "glossy video game CGI"
+  ]
+}

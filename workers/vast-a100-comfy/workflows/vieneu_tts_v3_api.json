@@ -1,0 +1,33 @@
+{
+  "_meta": {
+    "workflow_id": "vieneu_tts_v3_vi",
+    "base_model": "vieneu_tts_v3",
+    "license": "Apache-2.0",
+    "commercial_allowed": true,
+    "placeholders": ["__NARRATION_TEXT__", "__VOICE_PRESET__", "__SPEED__", "__SEED__"]
+  },
+  "1": {
+    "class_type": "VieNeuTTSLoader",
+    "inputs": {
+      "model_name": "vieneu_tts_v3_turbo.safetensors",
+      "sample_rate": 48000
+    }
+  },
+  "2": {
+    "class_type": "VieNeuTTSSynthesize",
+    "inputs": {
+      "model": ["1", 0],
+      "text": "__NARRATION_TEXT__",
+      "voice_preset": "__VOICE_PRESET__",
+      "speed": "__SPEED__",
+      "seed": "__SEED__"
+    }
+  },
+  "3": {
+    "class_type": "SaveAudio",
+    "inputs": {
+      "audio": ["2", 0],
+      "filename_prefix": "vnfilm_vo_vieneu"
+    }
+  }
+}

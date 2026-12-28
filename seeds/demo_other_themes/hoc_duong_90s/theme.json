@@ -1,0 +1,37 @@
+{
+  "slug": "hoc-duong-viet-nam",
+  "name_vi": "Học đường Việt Nam",
+  "description_vi": "Chủ đề đối chứng chứng minh kiến trúc 0% hardcode: phim ngắn hoài niệm tuổi học trò Việt Nam 15–20 giây.",
+  "brief_schema_json": {
+    "fields": [
+      {
+        "key": "era_decade",
+        "label_vi": "Thập niên bối cảnh",
+        "type": "select",
+        "required": true,
+        "options": ["Thập niên 1990", "Đầu năm 2000", "Hiện đại"]
+      },
+      {
+        "key": "school_grade",
+        "label_vi": "Cấp học",
+        "type": "select",
+        "required": true,
+        "options": ["THPT", "THCS", "Tiểu học"]
+      },
+      {
+        "key": "season_mood",
+        "label_vi": "Mùa & Cảm xúc",
+        "type": "select",
+        "required": true,
+        "options": ["Hè phượng đỏ chia tay", "Khai giảng thu vàng", "Chiều mưa sân trường"]
+      }
+    ]
+  },
+  "default_guardrails_json": [
+    "Japanese sailor school uniform",
+    "anime style",
+    "Korean high school uniform",
+    "Chinese characters on school gate",
+    "Western yellow school bus"
+  ]
+}

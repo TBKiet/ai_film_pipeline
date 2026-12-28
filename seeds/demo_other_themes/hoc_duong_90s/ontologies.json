@@ -1,0 +1,42 @@
+[
+  {
+    "category": "LANDSCAPE",
+    "vi_keyword": "sân trường phượng vĩ",
+    "en_visual_expansion": "1990s Vietnamese high school courtyard shaded by blooming crimson royal poinciana (phuong vi) trees, fallen red petals on cracked concrete ground, weathered ochre-yellow classrooms",
+    "negative_terms": "cherry blossom sakura trees, Japanese school roof, US football field",
+    "priority": 100,
+    "is_active": true
+  },
+  {
+    "category": "PROP",
+    "vi_keyword": "trống trường gỗ",
+    "en_visual_expansion": "traditional red-lacquered Vietnamese wooden school drum on a simple wooden stand under a tiled yellow-stucco veranda",
+    "negative_terms": "modern electric bell speaker, brass gong",
+    "priority": 90,
+    "is_active": true
+  },
+  {
+    "category": "PROP",
+    "vi_keyword": "xe đạp mini",
+    "en_visual_expansion": "vintage 1990s pastel mini commuter bicycles lined neatly along a shaded concrete school fence",
+    "negative_terms": "electric scooter, modern sports motorcycle",
+    "priority": 90,
+    "is_active": true
+  },
+  {
+    "category": "COSTUME",
+    "vi_keyword": "áo dài trắng",
+    "en_visual_expansion": "distant silhouettes of Vietnamese female students wearing flowing white traditional ao dai walking down a sunlit school corridor",
+    "negative_terms": "Japanese sailor uniform, plaid pleated miniskirt, anime costume",
+    "priority": 95,
+    "is_active": true
+  },
+  {
+    "category": "NEGATIVE_GUARDRAIL",
+    "vi_keyword": "chong_lai_hoc_duong_ngoai",
+    "en_visual_expansion": "",
+    "negative_terms": "Japanese sailor uniform, Chinese characters, hanzi, sakura cherry blossoms, anime face, Korean school uniform",
+    "priority": 100,
+    "is_active": true
+  }
+]

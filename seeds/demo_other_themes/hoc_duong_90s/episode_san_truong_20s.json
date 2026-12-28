@@ -1,0 +1,54 @@
+{
+  "episode_number": 1,
+  "title_vi": "Tiếng ve cuối cùng trên sân trường phượng vĩ",
+  "aspect_ratio": "9:16",
+  "target_duration_sec": 20,
+  "dynamic_brief_values": {
+    "era_decade": "Thập niên 1990",
+    "school_grade": "THPT",
+    "season_mood": "Hè phượng đỏ chia tay"
+  },
+  "raw_script_vi": "Tập phim hoài niệm buổi trưa cuối tháng Năm trên sân trường Việt Nam thập niên 90.",
+  "shots": [
+    {
+      "shot_index": 1,
+      "time_window": "00-05s",
+      "duration_sec": 5.0,
+      "shot_type": "EXTREME_WIDE",
+      "camera_motion": "SLOW_PAN",
+      "scene_desc_vi": "Ánh nắng vàng rực đổ xuống sân trường phượng vĩ vắng lặng, cánh hoa đỏ rơi đầy bậc thềm vôi vàng cũ kỹ.",
+      "narration_line_vi": "Cuối tháng Năm năm ấy, sân trường đỏ rực một màu hoa phượng.",
+      "sfx_cue_vi": "tiếng ve sầu râm ran trưa hè"
+    },
+    {
+      "shot_index": 2,
+      "time_window": "05-10s",
+      "duration_sec": 5.0,
+      "shot_type": "ATMOSPHERIC_CLOSE",
+      "camera_motion": "SLOW_DOLLY_IN",
+      "scene_desc_vi": "Chiếc trống trường gỗ nằm yên dưới mái hiên nắng xiên, bụi phấn khẽ bay trong luồng sáng ấm.",
+      "narration_line_vi": "Chiếc trống trường gỗ như cũng chậm lại trước giờ chia tay.",
+      "sfx_cue_vi": "tiếng gió thổi qua hành lang gỗ cũ"
+    },
+    {
+      "shot_index": 3,
+      "time_window": "10-15s",
+      "duration_sec": 5.0,
+      "shot_type": "MEDIUM_WIDE",
+      "camera_motion": "SLOW_TRACKING",
+      "scene_desc_vi": "Hàng xe đạp mini xếp ngay ngắn cạnh tường rào, xa xa vài bóng lưng áo dài trắng lướt nhẹ qua cuối hành lang.",
+      "narration_line_vi": "Những chiếc xe đạp mini và tà áo dài trắng đi qua một mùa hạ rất khẽ.",
+      "sfx_cue_vi": "tiếng chuông xe đạp khẽ vang xa"
+    },
+    {
+      "shot_index": 4,
+      "time_window": "15-20s",
+      "duration_sec": 5.0,
+      "shot_type": "LOW_WIDE",
+      "camera_motion": "SLOW_TILT_UP",
+      "scene_desc_vi": "Góc thấp nhìn ngược lên tán phượng vĩ rực đỏ trên nền trời xanh nhạt cuối chiều.",
+      "narration_line_vi": "Rồi năm tháng qua đi... chỉ còn tiếng ve ở lại trong ký ức.",
+      "sfx_cue_vi": "tiếng ve nhỏ dần, gió chiều nhẹ"
+    }
+  ]
+}

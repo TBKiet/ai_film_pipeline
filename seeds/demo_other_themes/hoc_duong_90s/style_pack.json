@@ -1,0 +1,33 @@
+{
+  "theme_slug": "hoc-duong-viet-nam",
+  "slug": "vn-hoc-duong-90s",
+  "name_vi": "Sân trường mùa hè thập niên 90",
+  "version_tag": "v0.1-demo",
+  "status": "TUNING",
+  "description_vi": "Gói phong cách đối chứng kiểm tra 0% hardcode cho chủ đề Học đường Việt Nam thập niên 1990.",
+  "trigger_token": "vn_school90s_style",
+  "max_character_focus_pct": 20,
+  "visual_config_json": {
+    "base_image_model": "qwen_image_v1",
+    "base_video_model": "wan2.2_i2v_a14b_fp8",
+    "aspect_ratio_default": "9:16",
+    "preferred_shot_types": ["EXTREME_WIDE", "MEDIUM_WIDE", "ATMOSPHERIC_CLOSE", "LOW_WIDE"],
+    "camera_style_en": "nostalgic 1990s Vietnamese 35mm film photography, warm golden afternoon sunlight filtering through leaves, pastel yellow stucco walls, soft film grain",
+    "failure_tags_watch": ["lai_trung_quoc", "mau_khong_dong_nhat"],
+    "negative_base_en": "Japanese sailor school uniform, anime, manga, Korean uniform, Chinese characters, Western lockers, American yellow school bus, neon cyberpunk"
+  },
+  "post_preset_json": {
+    "tail_trim_sec": 0.3,
+    "lut_file": "",
+    "grain_strength": 5,
+    "target_lufs": -14.0,
+    "true_peak_db": -1.5,
+    "lra": 11.0,
+    "bgm_ducking_db": -18.0,
+    "subtitle_font": "Arial Unicode MS",
+    "subtitle_font_size": 20,
+    "safe_zone_margin_v": 75,
+    "safe_zone_margin_r": 90
+  },
+  "director_system_prompt": "Bạn là đạo diễn phim ngắn hoài niệm tuổi học trò Việt Nam thập niên 90. Ưu tiên ánh nắng, hàng phượng đỏ, dãy hành lang vôi vàng và đồ vật ký ức."
+}
