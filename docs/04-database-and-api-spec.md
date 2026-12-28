@@ -100,6 +100,8 @@ CREATE TABLE style_pack_assets (
     file_size_bytes         BIGINT,
     metadata_json           JSONB NOT NULL DEFAULT '{}',
     is_secret_ip            BOOLEAN NOT NULL DEFAULT FALSE,
+    lifecycle_status        VARCHAR(20) NOT NULL DEFAULT 'planned'
+                            CHECK (lifecycle_status IN ('planned', 'training', 'trained', 'validated')),
     created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX idx_pack_assets_ver_type ON style_pack_assets(style_pack_version_id, asset_type);
@@ -264,9 +266,16 @@ CREATE TABLE render_jobs (
     gpu_instance_id         UUID REFERENCES gpu_instances(id) ON DELETE SET NULL,
     phase_group             VARCHAR(20) NOT NULL DEFAULT 'P1_IMAGE',
     comfy_prompt_id         VARCHAR(100),
+    idempotency_key         VARCHAR(128),
+    worker_id               VARCHAR(80),
+    lease_expires_at        TIMESTAMPTZ,
+    heartbeat_at            TIMESTAMPTZ,
     progress_pct            INT NOT NULL DEFAULT 0,
     status                  VARCHAR(20) NOT NULL DEFAULT 'QUEUED',
     retry_count             INT NOT NULL DEFAULT 0,
+    max_retries             INT NOT NULL DEFAULT 3,
+    error_category          VARCHAR(30),
+    dead_letter_reason      TEXT,
     error_log               TEXT,
     started_at              TIMESTAMPTZ,
     finished_at             TIMESTAMPTZ,
@@ -301,6 +310,28 @@ CREATE TABLE exports (
     render_time_ms          INT,
     created_at              TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- 10. COST LEDGER (Migration 0002 — Sổ chi phí thực: marginal vs overhead vs provider-billed)
+CREATE TABLE cost_ledger (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    episode_id      UUID REFERENCES episodes(id) ON DELETE SET NULL,
+    shot_id         UUID REFERENCES shots(id) ON DELETE SET NULL,
+    render_job_id   UUID REFERENCES render_jobs(id) ON DELETE SET NULL,
+    gpu_instance_id UUID REFERENCES gpu_instances(id) ON DELETE SET NULL,
+    node_id         VARCHAR(64),
+    cost_category   VARCHAR(30) NOT NULL CHECK (cost_category IN (
+                        'GPU_ACTIVE', 'GPU_IDLE', 'GPU_STARTUP',
+                        'GPU_RETRY', 'LLM_API', 'STORAGE_R2', 'POST_CPU'
+                    )),
+    provider        VARCHAR(40) NOT NULL DEFAULT 'VAST_AI',
+    duration_sec    NUMERIC(10,2) NOT NULL DEFAULT 0.00,
+    amount_usd      NUMERIC(10,5) NOT NULL DEFAULT 0.00000,
+    is_retry        BOOLEAN NOT NULL DEFAULT FALSE,
+    metadata_json   JSONB NOT NULL DEFAULT '{}',
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX idx_cost_ledger_episode_cat ON cost_ledger(episode_id, cost_category);
+CREATE INDEX idx_cost_ledger_created ON cost_ledger(created_at);
 ```
 
 ---
@@ -315,6 +346,8 @@ CREATE TABLE exports (
 - `POST /tuning/evaluations` — Chấm điểm ảnh/video & chọn đưa vào Dataset LoRA.
 - `POST /tuning/lora-jobs` — Gọi Gemini Auto-Caption → đẩy job train `ai-toolkit` / `musubi-tuner` lên Vast.ai A100.
 - `POST /style-packs/{id}/versions/{ver_id}/promote` — Chốt **Golden Pack**.
+- `PATCH /style-packs/{id}/versions/{ver_id}/assets/{asset_id}/lifecycle` — Cập nhật vòng đời LoRA (`planned` / `training` / `trained` / `validated`), chặn đánh dấu `validated` cho checkpoint mô phỏng.
+- `GET /costs/summary` · `POST /costs/entries` — Báo cáo và ghi nhận **Sổ chi phí thực (`cost_ledger`)** tách rõ `marginal_cost_usd`, `overhead_cost_usd` (`GPU_IDLE`/`GPU_STARTUP`/`GPU_RETRY`/`STORAGE_R2`), `provider_billed_total_usd` và `cost_per_successful_episode_usd`.
 
 ### 3.2. DAG Node Graph & Studio Execution
 - `PUT /episodes/{id}/graph` — Lưu toàn bộ `dag_graph_json` (tọa độ node, cấu hình node, dây nối) & tự động đánh dấu `STALE` cho nhánh con bị ảnh hưởng.
@@ -322,12 +355,15 @@ CREATE TABLE exports (
 - `POST /episodes/{id}/graph/run-all` — Chạy toàn bộ đồ thị theo thứ tự tô-pô có gom pha GPU & bỏ qua các node trùng cache.
 - `POST /episodes/{id}/director/chat` — Chat với Trợ lý Đạo diễn AI (Gemini) để tự chỉnh cấu hình hoặc gắn thêm node/dây vào đồ thị.
 - `PATCH /shots/{shot_id}/approve-keyframe` · `PATCH /shots/{shot_id}/approve-video` — Cổng Duyệt 1 & 2.
+- `POST /episodes/{id}/qa/run` — Chạy **Structured AI QA 6 trục** (`VISUAL`, `CULTURAL`, `TEMPORAL`, `MOTION`, `AUDIO`, `TECHNICAL`), trả `overall_score`, `pass_recommended`, `issues[]` kèm `severity`, `confidence`, `suggested_action` và lưu vào `ShotRender.ai_vision_qa_json`.
 
 ### 3.3. Vast.ai A100 SSH Orchestrator
 - `GET /gpu/vast/offers` — Tìm danh sách máy A100 80GB lọc theo reliability ≥ 97%, băng thông rẻ, NVMe ≥ 250GB.
 - `POST /gpu/instances/provision` — Khởi tạo máy từ Docker Template + chạy `bootstrap.sh` kéo Base Model từ R2.
 - `POST /gpu/instances/{id}/start` · `/stop` · `/destroy` — Bật / Tạm dừng (xóa RAM-disk LoRA, `$0` GPU) / Hủy máy.
-- `WS /ws/episodes/{episode_id}` — Stream thời gian thực: trạng thái từng Node (`running`/`done`/`error`), dây nối đang truyền dữ liệu, `%` tiến độ ComfyUI, chi phí GPU tích lũy.
+- `WS /ws/episodes/{episode_id}?last_seq=<n>` — Stream thời gian thực kèm số thứ tự `seq` tăng dần và **replay các sự kiện bị lỡ** khi reconnect (`replayed: true`).
+- `GET /jobs` · `POST /jobs/recover` · `POST /jobs/{id}/requeue` — Theo dõi hàng đợi bền bỉ (`QUEUED` / `RUNNING` / `SUCCEEDED` / `FAILED` / `DEAD_LETTER`), khôi phục job treo sau crash (quá hạn lease), và đưa lại hàng đợi thủ công.
+- `GET /gpu/vram` · `POST /gpu/vram/free` — Telemetry VRAM trực tiếp từ ComfyUI `/system_stats` và giải phóng model/cache chủ động qua `GPUMemoryManager`.
 
 ### 3.4. Phòng Cắt Dựng Kiểu LosslessCut & Xuất Bản
 - `POST /episodes/{id}/editor/init` — Khởi tạo `edit_projects` từ Output Video/Audio mới nhất của Node Graph (chạy `ffprobe` lấy chỉ mục I-frames + trích xuất Waveform + tự cắt dự phòng 0.3s đuôi AI).

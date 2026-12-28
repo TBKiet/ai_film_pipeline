@@ -20,11 +20,13 @@ from apps.api.db.models import (
     GPUInstance,
     Series,
     Shot,
+    ShotRender,
     StylePack,
     StylePackAsset,
     StylePackVersion,
     Theme,
 )
+from apps.api.modules.llm_director.structured_qa import evaluate_episode_structured_qa
 from apps.api.modules.dag_engine.catalog import (
     NODE_CATALOG,
     PORT_TYPE_COLORS,
@@ -934,6 +936,12 @@ async def approve_shot_keyframe(
     if sh is None:
         raise HTTPException(status_code=404, detail="Không tìm thấy Phân cảnh (Shot).")
     prev_render_id = sh.selected_keyframe_render_id
+    effective_render_id = req.selected_render_id if req.selected_render_id is not None else prev_render_id
+    if req.approved and not effective_render_id:
+        raise HTTPException(
+            status_code=400,
+            detail="QA Cổng 1 chặn duyệt: Phân cảnh chưa có ảnh Khung Hình Đầu (Keyframe).",
+        )
     sh.is_keyframe_approved = req.approved
     stale_node_ids: list[str] = []
     if req.selected_render_id is not None and req.selected_render_id != prev_render_id:
@@ -1202,3 +1210,90 @@ async def batch_run_episodes(
         "phase_execution_trace": phase_execution_trace,
         "results": results,
     }
+
+
+@router.post("/episodes/{episode_id}/qa/run")
+async def run_episode_structured_qa(
+    episode_id: str,
+    session: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    ep = (
+        await session.execute(select(Episode).where(Episode.id == episode_id))
+    ).scalar_one_or_none()
+    if ep is None:
+        raise HTTPException(status_code=404, detail="Không tìm thấy Tập phim.")
+
+    series = (
+        await session.execute(select(Series).where(Series.id == ep.series_id))
+    ).scalar_one_or_none()
+    theme = (
+        (
+            await session.execute(select(Theme).where(Theme.id == series.theme_id))
+        ).scalar_one_or_none()
+        if series is not None
+        else None
+    )
+    shots = list(
+        (
+            await session.execute(
+                select(Shot).where(Shot.episode_id == ep.id).order_by(Shot.shot_index.asc())
+            )
+        ).scalars()
+    )
+    shot_dicts = [
+        {
+            "id": sh.id,
+            "shot_index": sh.shot_index,
+            "duration_sec": float(sh.duration_sec),
+            "shot_type": sh.shot_type,
+            "camera_motion": sh.camera_motion,
+            "scene_desc_vi": sh.scene_desc_vi,
+            "narration_line_vi": sh.narration_line_vi,
+            "compiled_image_prompt": sh.compiled_image_prompt,
+            "compiled_video_prompt": sh.compiled_video_prompt,
+            "compiled_negative_prompt": sh.compiled_negative_prompt,
+            "selected_keyframe_render_id": sh.selected_keyframe_render_id,
+            "selected_video_render_id": sh.selected_video_render_id,
+        }
+        for sh in shots
+    ]
+
+    report = evaluate_episode_structured_qa(
+        episode_id=ep.id,
+        shots=shot_dicts,
+        dag_graph=ep.dag_graph_json or {},
+        dag_node_outputs=ep.dag_node_outputs_json or {},
+        style_guardrails=list(theme.default_guardrails_json or []) if theme else [],
+    )
+
+    # Lưu issue theo từng shot vào ShotRender.ai_vision_qa_json của bản render đang chọn
+    render_ids: list[str] = []
+    for sh in shots:
+        if sh.selected_keyframe_render_id:
+            render_ids.append(sh.selected_keyframe_render_id)
+        if sh.selected_video_render_id:
+            render_ids.append(sh.selected_video_render_id)
+    if render_ids:
+        renders = {
+            sr.id: sr
+            for sr in (
+                await session.execute(select(ShotRender).where(ShotRender.id.in_(render_ids)))
+            ).scalars()
+        }
+        for sh in shots:
+            shot_issues = [
+                iss.model_dump()
+                for iss in report.issues
+                if iss.shot_index is None or iss.shot_index == sh.shot_index
+            ]
+            payload = {
+                "overall_score": report.overall_score,
+                "pass_recommended": report.pass_recommended,
+                "issues": shot_issues,
+            }
+            for rid in (sh.selected_keyframe_render_id, sh.selected_video_render_id):
+                if rid and rid in renders:
+                    renders[rid].ai_vision_qa_json = payload
+        await session.commit()
+
+    return report.model_dump()

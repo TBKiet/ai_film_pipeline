@@ -136,6 +136,10 @@ class StylePackAsset(Base):
             "'COLOR_LUT', 'VOICE_SAMPLE', 'BGM_TRACK', 'SFX_AMBIENCE', 'OVERLAY_ASSET')",
             name="ck_style_pack_assets_type",
         ),
+        CheckConstraint(
+            "lifecycle_status IN ('planned', 'training', 'trained', 'validated')",
+            name="ck_style_pack_assets_lifecycle_status",
+        ),
     )
 
     id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=new_uuid_str)
@@ -155,6 +159,9 @@ class StylePackAsset(Base):
     file_size_bytes: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     metadata_json: Mapped[dict[str, Any]] = mapped_column(JSONType, nullable=False, default=dict)
     is_secret_ip: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    lifecycle_status: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="planned"
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )
@@ -477,6 +484,9 @@ class LoraTrainingJob(Base):
 
 class RenderJob(Base):
     __tablename__ = "render_jobs"
+    __table_args__ = (
+        Index("idx_render_jobs_idempotency", "idempotency_key"),
+    )
 
     id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=new_uuid_str)
     job_type: Mapped[str] = mapped_column(String(30), nullable=False)
@@ -492,9 +502,20 @@ class RenderJob(Base):
     )
     phase_group: Mapped[str] = mapped_column(String(20), nullable=False, default="P1_IMAGE")
     comfy_prompt_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    idempotency_key: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    worker_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    lease_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    heartbeat_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     progress_pct: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="QUEUED")
     retry_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    max_retries: Mapped[int] = mapped_column(Integer, nullable=False, default=3)
+    error_category: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    dead_letter_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
     error_log: Mapped[str | None] = mapped_column(Text, nullable=True)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     finished_at: Mapped[datetime | None] = mapped_column(
@@ -568,6 +589,50 @@ class ExportRecord(Base):
     measured_lufs: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
     duration_sec: Mapped[Decimal | None] = mapped_column(Numeric(6, 2), nullable=True)
     render_time_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now
+    )
+
+
+# 10. COST LEDGER (Sổ chi phí thực: marginal / idle / startup / retry / storage)
+class CostLedgerEntry(Base):
+    __tablename__ = "cost_ledger"
+    __table_args__ = (
+        Index("idx_cost_ledger_episode_cat", "episode_id", "cost_category"),
+        Index("idx_cost_ledger_created", "created_at"),
+        CheckConstraint(
+            "cost_category IN ('GPU_ACTIVE', 'GPU_IDLE', 'GPU_STARTUP', "
+            "'GPU_RETRY', 'LLM_API', 'STORAGE_R2', 'POST_CPU')",
+            name="ck_cost_ledger_category",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(Uuid(as_uuid=False), primary_key=True, default=new_uuid_str)
+    episode_id: Mapped[str | None] = mapped_column(
+        Uuid(as_uuid=False), ForeignKey("episodes.id", ondelete="SET NULL"), nullable=True
+    )
+    shot_id: Mapped[str | None] = mapped_column(
+        Uuid(as_uuid=False), ForeignKey("shots.id", ondelete="SET NULL"), nullable=True
+    )
+    render_job_id: Mapped[str | None] = mapped_column(
+        Uuid(as_uuid=False), ForeignKey("render_jobs.id", ondelete="SET NULL"), nullable=True
+    )
+    gpu_instance_id: Mapped[str | None] = mapped_column(
+        Uuid(as_uuid=False), ForeignKey("gpu_instances.id", ondelete="SET NULL"), nullable=True
+    )
+    node_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    cost_category: Mapped[str] = mapped_column(String(30), nullable=False)
+    provider: Mapped[str] = mapped_column(String(40), nullable=False, default="VAST_AI")
+    duration_sec: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2), nullable=False, default=Decimal("0.00")
+    )
+    amount_usd: Mapped[Decimal] = mapped_column(
+        Numeric(10, 5), nullable=False, default=Decimal("0.00000")
+    )
+    is_retry: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    metadata_json: Mapped[dict[str, Any]] = mapped_column(
+        JSONType, nullable=False, default=dict
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, default=utc_now
     )

@@ -463,7 +463,7 @@ def _start_remote_comfyui(ssh_host: str, ssh_port: int, ssh_user: str, key_path:
         "set -euo pipefail\n"
         "if [ -f /tmp/comfyui.pid ]; then kill \"$(cat /tmp/comfyui.pid)\" 2>/dev/null || true; rm -f /tmp/comfyui.pid; fi\n"
         "setsid python3 /opt/ComfyUI/main.py "
-        "--listen 127.0.0.1 --port 8188 --highvram --disable-auto-launch "
+        "--listen 127.0.0.1 --port 8188 --disable-auto-launch "
         "--extra-model-paths-config /opt/ComfyUI/extra_model_paths.yaml "
         "> /tmp/comfyui.log 2>&1 < /dev/null &\n"
         "echo $! > /tmp/comfyui.pid\n"

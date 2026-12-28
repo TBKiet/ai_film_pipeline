@@ -17,6 +17,10 @@ export function StreamsAndExportPanel({
   applyLut,
   grainStrength,
   safeZoneMarginV,
+  jCutEnabled,
+  ambientBedEnabled,
+  upscale1080p,
+  interpolate32fps,
   commandPreview,
   activePreviewMode,
   onToggleStream,
@@ -29,6 +33,10 @@ export function StreamsAndExportPanel({
   applyLut: boolean;
   grainStrength: number;
   safeZoneMarginV: number;
+  jCutEnabled: boolean;
+  ambientBedEnabled: boolean;
+  upscale1080p: boolean;
+  interpolate32fps: boolean;
   commandPreview: string;
   activePreviewMode: "LOSSLESS" | "SMART_CUT" | "MASTER_RENDER";
   onToggleStream: (streamId: string) => void;
@@ -37,6 +45,10 @@ export function StreamsAndExportPanel({
     applyLut?: boolean;
     grainStrength?: number;
     safeZoneMarginV?: number;
+    jCutEnabled?: boolean;
+    ambientBedEnabled?: boolean;
+    upscale1080p?: boolean;
+    interpolate32fps?: boolean;
   }) => void;
   onPreviewMode: (mode: "LOSSLESS" | "SMART_CUT" | "MASTER_RENDER") => void;
 }) {
@@ -148,6 +160,52 @@ export function StreamsAndExportPanel({
             className="w-full accent-[#e5a04b]"
           />
         </label>
+
+        <div className="space-y-1.5 border-t border-[#1e2733] pt-2.5">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-[#93a0b4]">
+            Hậu Kỳ Điện Ảnh
+          </div>
+          <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#222c3b] bg-[#141922] px-2.5 py-2">
+            <span className="text-[#dce4f0]">J-cut âm thanh (0.35s)</span>
+            <input
+              type="checkbox"
+              checked={jCutEnabled}
+              onChange={(e) => onFilterChange({ jCutEnabled: e.target.checked })}
+              className="h-3.5 w-3.5 accent-[#e5a04b]"
+            />
+          </label>
+          <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#222c3b] bg-[#141922] px-2.5 py-2">
+            <span className="text-[#dce4f0]">Lớp nền ambient xuyên suốt</span>
+            <input
+              type="checkbox"
+              checked={ambientBedEnabled}
+              onChange={(e) =>
+                onFilterChange({ ambientBedEnabled: e.target.checked })
+              }
+              className="h-3.5 w-3.5 accent-[#e5a04b]"
+            />
+          </label>
+          <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#222c3b] bg-[#141922] px-2.5 py-2">
+            <span className="text-[#dce4f0]">Upscale Full HD 1080p</span>
+            <input
+              type="checkbox"
+              checked={upscale1080p}
+              onChange={(e) => onFilterChange({ upscale1080p: e.target.checked })}
+              className="h-3.5 w-3.5 accent-[#e5a04b]"
+            />
+          </label>
+          <label className="flex cursor-pointer items-center justify-between rounded-lg border border-[#222c3b] bg-[#141922] px-2.5 py-2">
+            <span className="text-[#dce4f0]">Nội suy mượt 32fps</span>
+            <input
+              type="checkbox"
+              checked={interpolate32fps}
+              onChange={(e) =>
+                onFilterChange({ interpolate32fps: e.target.checked })
+              }
+              className="h-3.5 w-3.5 accent-[#e5a04b]"
+            />
+          </label>
+        </div>
       </section>
 
       {/* Hộp Lệnh FFmpeg Trực Tiếp */}

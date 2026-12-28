@@ -39,6 +39,7 @@ class Settings(BaseModel):
 
     # Vast.ai NVIDIA A100 80GB SSH
     vast_api_key: SecretStr = Field(default_factory=lambda: SecretStr(""))
+    vast_worker_image: str = "baokiet/vnfilm-a100-comfy:v1"
     vast_ssh_private_key_path: str = "~/.ssh/vnfilm_vast_ed25519"
     vast_default_disk_gb: int = 250
     vast_idle_timeout_min: int = 15
@@ -145,6 +146,7 @@ def load_settings(env_path: Path | None = None) -> Settings:
         r2_bucket_vault=os.getenv("R2_BUCKET_VAULT", "vnfilm-studio-vault").strip(),
         r2_endpoint_url=os.getenv("R2_ENDPOINT_URL", "").strip(),
         vast_api_key=SecretStr(os.getenv("VAST_API_KEY", "").strip()),
+        vast_worker_image=os.getenv("VAST_WORKER_IMAGE", "baokiet/vnfilm-a100-comfy:v1").strip(),
         vast_ssh_private_key_path=os.getenv(
             "VAST_SSH_PRIVATE_KEY_PATH", "~/.ssh/vnfilm_vast_ed25519"
         ).strip(),

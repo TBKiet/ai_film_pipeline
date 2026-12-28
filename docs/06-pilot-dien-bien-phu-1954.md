@@ -71,10 +71,10 @@
 **Tập 01: "Đêm trước giờ nổ súng — Đồi A1 (1954)"** (`9:16` & `16:9` · 4 cảnh × 5 giây)
 
 1. **`[00–05s]` Cảnh 1 — Toàn cảnh (Extreme Wide, Flycam chậm):** Sương sớm dày đặc phủ xuống lòng chảo Mường Thanh và núi rừng Tây Bắc trùng điệp, xa xa vài dải khói mảnh bốc lên từ đồi đất đỏ dưới ánh bình minh xám ấm.
-   - *Lời dẫn:* "Tháng Ba năm năm tư... lòng chảo Mường Thanh chìm trong sương lạnh."
+   - *Lời dẫn:* "Tháng Ba năm tư... Mường Thanh chìm trong sương lạnh."
 2. **`[05–10s]` Cảnh 2 — Trung cảnh rộng (Medium Wide, Dolly tiến chậm):** Đường giao thông hào đất đỏ kè tre nứa chạy ngoằn ngoèo xuyên triền đồi, vài bóng lưng bộ đội đội mũ nan cài lá ngụy trang bước lặng lẽ vào màn sương mờ.
-   - *Lời dẫn:* "Hàng trăm cây số hào đất đỏ âm thầm tiến sát chân đồi."
+   - *Lời dẫn:* "Hàng trăm cây số hào đất đỏ áp sát chân đồi."
 3. **`[10–15s]` Cảnh 3 — Cận cảnh đạo cụ (Atmospheric Close, Cầm tay rung nhẹ):** Chiếc đèn dầu nhỏ cháy leo lắt trong căn hầm chữ A kè gỗ, ánh sáng vàng ấm hắt lên chiếc mũ nan bọc lưới và vòng bánh xe đạp thồ lấm bùn đất.
-   - *Lời dẫn:* "Dưới ánh đèn dầu trong hầm đất, từng vòng xe thồ vẫn nối dài qua đêm rừng."
+   - *Lời dẫn:* "Dưới ánh đèn dầu, từng vòng xe thồ xuyên đêm rừng."
 4. **`[15–20s]` Cảnh 4 — Góc thấp hướng lên (Low Wide, Tilt chậm):** Sườn đồi đất đỏ lúc chập tối, gió thổi qua bụi cỏ cháy và khói mờ, phía chân trời ánh chớp pháo sáng lóe xa làm nổi bật bóng ngọn đồi A1 sừng sững.
-   - *Lời dẫn:* "Và từ ngọn đồi đất đỏ ấy... lịch sử đã sang trang."
+   - *Lời dẫn:* "Từ ngọn đồi đất đỏ ấy... lịch sử sang trang."

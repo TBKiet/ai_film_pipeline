@@ -1,0 +1,75 @@
+{
+  "slug": "lich-su-phong-kien-dai-viet",
+  "name_vi": "Lịch sử Phong kiến Đại Việt",
+  "description_vi": "Chủ đề phim ngắn lịch sử & khoa cử Đại Việt (15–20 giây), ưu tiên không gian trường thi, kiến trúc gỗ/gạch cổ, cổ phục đúng triều đại (giao lĩnh thời Lê; ngũ thân cổ đứng thời Nguyễn; viên lĩnh cho tân khoa) và đạo cụ đèn sách.",
+  "brief_schema_json": {
+    "fields": [
+      {
+        "key": "dynasty_period",
+        "label_vi": "Triều đại / Giai đoạn",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Lê Trung Hưng (Thế kỷ 18)",
+          "Nguyễn sơ (Thế kỷ 19)",
+          "Lê Sơ (Thế kỷ 15)"
+        ]
+      },
+      {
+        "key": "exam_level",
+        "label_vi": "Cấp kỳ thi khoa cử",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Thi Hương — Tú Tài",
+          "Thi Hương — Cử Nhân",
+          "Thi Hội — Tiến Sĩ",
+          "Thi Đình — Trạng Nguyên"
+        ]
+      },
+      {
+        "key": "exam_venue",
+        "label_vi": "Không gian trường thi",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Trường thi Nam Định",
+          "Trường thi Thăng Long",
+          "Trường thi Hà Nam",
+          "Văn Miếu — Quốc Tử Giám"
+        ]
+      },
+      {
+        "key": "weather_mood",
+        "label_vi": "Thời tiết & không khí",
+        "type": "select",
+        "required": true,
+        "options": [
+          "Đêm mưa lều chõng",
+          "Đêm mưa đến sáng vừa tạnh",
+          "Sương sớm khai trường",
+          "Chiều vàng xướng danh"
+        ]
+      }
+    ]
+  },
+  "default_guardrails_json": [
+    "Manchu queue shaved forehead braid",
+    "Qing dynasty hairstyle",
+    "Chinese Forbidden City golden glazed roof",
+    "red Chinese lanterns",
+    "Chinese neon hanzi signage",
+    "wuxia flying fantasy costume",
+    "anime",
+    "modern eyeglasses",
+    "modern concrete",
+    "black and white",
+    "monochrome",
+    "grayscale",
+    "sepia tone",
+    "desaturated vintage archival photograph",
+    "faded daguerreotype",
+    "old photo border",
+    "photo frame"
+  ]
+}

@@ -1,12 +1,23 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Layers3, Moon, Plus, Sparkles } from "lucide-react";
-import { batchCreateEpisodes, batchRunEpisodes, createSeries } from "@/lib/api";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { DollarSign, Layers3, Moon, Plus, RefreshCw, Sparkles } from "lucide-react";
+import {
+  batchCreateEpisodes,
+  batchRunEpisodes,
+  createSeries,
+  fetchRenderJobs,
+  getCostSummary,
+  recoverStaleJobs,
+} from "@/lib/api";
 import { useStudioStore } from "@/store/useStudioStore";
 import { DynamicBriefForm } from "@/components/brief/DynamicBriefForm";
 import { ThemePackCreatorModal } from "@/components/batch/ThemePackCreatorModal";
-import type { BatchRunResponse } from "@/types/studio";
+import type {
+  BatchRunResponse,
+  CostLedgerSummaryResponse,
+  RenderJobsResponse,
+} from "@/types/studio";
 
 export default function BatchFactoryPage() {
   const { themes, stylePacks, seriesList, episodes, bootstrapStudio, setError } =
@@ -22,7 +33,42 @@ export default function BatchFactoryPage() {
   const [selectedEpisodeIds, setSelectedEpisodeIds] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [lastReport, setLastReport] = useState<BatchRunResponse | null>(null);
+  const [costSummary, setCostSummary] = useState<CostLedgerSummaryResponse | null>(null);
+  const [jobsSummary, setJobsSummary] = useState<RenderJobsResponse | null>(null);
+  const [recoveringJobs, setRecoveringJobs] = useState(false);
   const [toastVi, setToastVi] = useState<string | null>(null);
+
+  const loadCostSummary = useCallback(async () => {
+    try {
+      const [summary, jobs] = await Promise.all([
+        getCostSummary(),
+        fetchRenderJobs(),
+      ]);
+      setCostSummary(summary);
+      setJobsSummary(jobs);
+    } catch {
+      // Giữ UI mượt nếu bảng chi phí/job chưa có dữ liệu
+    }
+  }, []);
+
+  const handleRecoverJobs = async () => {
+    setRecoveringJobs(true);
+    try {
+      const res = await recoverStaleJobs();
+      await loadCostSummary();
+      setToastVi(
+        `Đã quét ${res.scanned_running_count} job RUNNING: khôi phục ${res.requeued_count}, chuyển DEAD_LETTER ${res.dead_lettered_count}.`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Không thể khôi phục job treo.");
+    } finally {
+      setRecoveringJobs(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadCostSummary();
+  }, [loadCostSummary]);
 
   useEffect(() => {
     if (!selectedThemeId && themes.length > 0) {
@@ -141,7 +187,7 @@ export default function BatchFactoryPage() {
         auto_stop_gpu_after: true,
       });
       setLastReport(report);
-      await bootstrapStudio();
+      await Promise.all([bootstrapStudio(), loadCostSummary()]);
       setToastVi(
         `Hoàn tất lô ${report.succeeded_count}/${report.total_episodes} tập (TB $${report.avg_cost_per_episode_usd.toFixed(4)}/tập).`
       );
@@ -191,6 +237,88 @@ export default function BatchFactoryPage() {
             Ẩn
           </button>
         </div>
+      )}
+
+      {/* Sổ Chi Phí Thực (cost_ledger): Biên vs Phát sinh vs Thực chi */}
+      {costSummary && (
+        <section className="space-y-2.5">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#93a0b4]">
+            <DollarSign className="h-3.5 w-3.5 text-[#e5a04b]" />
+            <span>Sổ Chi Phí Thực (All-In Cost Ledger)</span>
+          </div>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div className="rounded-2xl border border-[#252e3b] bg-[#12161c] p-3.5">
+              <div className="text-[11px] text-[#93a0b4]">Chi phí biên (GPU chạy + LLM)</div>
+              <div className="mt-1 font-mono-tech text-lg font-semibold text-[#eceef2]">
+                ${costSummary.marginal_cost_usd.toFixed(4)}
+              </div>
+              <div className="mt-0.5 text-[10px] text-[#7f8ea3]">
+                Active GPU + LLM API + CPU
+              </div>
+            </div>
+            <div className="rounded-2xl border border-[#252e3b] bg-[#12161c] p-3.5">
+              <div className="text-[11px] text-[#93a0b4]">Chi phí phát sinh (Idle/Startup/Retry)</div>
+              <div className="mt-1 font-mono-tech text-lg font-semibold text-amber-300">
+                ${costSummary.overhead_cost_usd.toFixed(4)}
+              </div>
+              <div className="mt-0.5 text-[10px] text-[#7f8ea3]">
+                Idle ${costSummary.breakdown_by_category.GPU_IDLE.toFixed(4)} · Startup ${costSummary.breakdown_by_category.GPU_STARTUP.toFixed(4)}
+              </div>
+            </div>
+            <div className="rounded-2xl border border-[#252e3b] bg-[#12161c] p-3.5">
+              <div className="text-[11px] text-[#93a0b4]">Tổng thực chi (Provider-billed)</div>
+              <div className="mt-1 font-mono-tech text-lg font-semibold text-[#e5a04b]">
+                ${costSummary.provider_billed_total_usd.toFixed(4)}
+              </div>
+              <div className="mt-0.5 text-[10px] text-[#7f8ea3]">
+                {costSummary.entry_count} bút toán đã ghi nhận
+              </div>
+            </div>
+            <div className="rounded-2xl border border-[#252e3b] bg-[#12161c] p-3.5">
+              <div className="text-[11px] text-[#93a0b4]">Chi phí / Tập thành công</div>
+              <div className="mt-1 font-mono-tech text-lg font-semibold text-emerald-300">
+                ${costSummary.cost_per_successful_episode_usd.toFixed(4)}
+              </div>
+              <div className="mt-0.5 text-[10px] text-[#7f8ea3]">
+                {costSummary.successful_episodes_count} tập đã xuất bản (EXPORTED)
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Hàng Đợi Bền Bỉ & Phục Hồi Job (Crash Recovery) */}
+      {jobsSummary && (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#252e3b] bg-[#12161c] px-4 py-3 text-xs">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="font-semibold uppercase tracking-wider text-[#93a0b4]">
+              Hàng Đợi Job:
+            </span>
+            <span className="font-mono-tech text-sky-300">
+              QUEUED: {jobsSummary.summary.queued}
+            </span>
+            <span className="font-mono-tech text-amber-300">
+              RUNNING: {jobsSummary.summary.running}
+            </span>
+            <span className="font-mono-tech text-emerald-300">
+              SUCCEEDED: {jobsSummary.summary.succeeded}
+            </span>
+            <span className="font-mono-tech text-rose-300">
+              DEAD_LETTER: {jobsSummary.summary.dead_letter}
+            </span>
+          </div>
+          <button
+            type="button"
+            disabled={recoveringJobs}
+            onClick={() => void handleRecoverJobs()}
+            className="flex items-center gap-1.5 rounded-lg border border-amber-500/45 bg-amber-500/15 px-3 py-1.5 font-medium text-amber-200 transition hover:bg-amber-500/25 disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${recoveringJobs ? "animate-spin" : ""}`} />
+            <span>
+              {recoveringJobs ? "Đang khôi phục..." : "Khôi phục Job treo (Crash Recovery)"}
+            </span>
+          </button>
+        </section>
       )}
 
       {/* Phần 1: Tạo lô nhanh */}

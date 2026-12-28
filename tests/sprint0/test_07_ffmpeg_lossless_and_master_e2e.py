@@ -101,7 +101,21 @@ def test_ffmpeg_lossless_master_lufs_and_snapshot_e2e(tmp_path: Path) -> None:
     assert "lut3d=" in master_res.ffmpeg_command_used
     assert "sidechaincompress" in master_res.ffmpeg_command_used
     assert "loudnorm=I=-14.0" in master_res.ffmpeg_command_used
-    assert "MarginV=75" in master_res.ffmpeg_command_used
+    assert "ass=filename=" in master_res.ffmpeg_command_used
+    from apps.api.modules.editor_ffmpeg.assembler import _srt_to_scaled_ass
+    check_ass = tmp_path / "check_style.ass"
+    _srt_to_scaled_ass(
+        srt_path,
+        check_ass,
+        play_res_x=384,
+        play_res_y=682,
+        font_name="Arial Unicode MS",
+        font_size=19,
+        margin_v=75,
+    )
+    ass_txt = check_ass.read_text(encoding="utf-8")
+    assert "PlayResY: 682" in ass_txt
+    assert ",24,36,75,1" in ass_txt
     assert master_res.measured_lufs is not None
     assert -16.0 <= master_res.measured_lufs <= -12.0
 

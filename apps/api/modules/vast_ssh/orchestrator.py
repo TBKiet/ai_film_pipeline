@@ -13,7 +13,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.config import Settings
-from apps.api.db.models import GPUInstance, StylePackAsset
+from apps.api.db.models import CostLedgerEntry, GPUInstance, StylePackAsset
 from apps.api.modules.themes_packs.r2_storage import R2StorageClient
 from apps.api.modules.themes_packs.vault_crypto import VaultCrypto
 from apps.api.modules.vast_ssh.ssh_tunnel import (
@@ -149,6 +149,7 @@ class VastGPUOrchestrator:
 
         resp = self.vast_client.create_instance(
             offer_id,
+            image=self.settings.vast_worker_image,
             disk_gb=disk_gb or self.settings.vast_default_disk_gb,
         )
         ext_id = str(resp.get("new_contract") or resp.get("id") or offer_id)
@@ -274,13 +275,47 @@ class VastGPUOrchestrator:
             else:
                 vast_res = self.vast_client.stop_instance(ext_int)
 
+        now_utc = datetime.now(timezone.utc)
+        prev_status = str(inst.status or "")
+        overhead_cost_usd = Decimal("0.00000")
+        if prev_status in ("READY", "PROVISIONING", "BOOTSTRAPPING") and inst.last_active_at is not None:
+            last_act = inst.last_active_at
+            if last_act.tzinfo is None:
+                last_act = last_act.replace(tzinfo=timezone.utc)
+            elapsed_sec = max(0.0, (now_utc - last_act).total_seconds())
+            if elapsed_sec > 0:
+                overhead_cost_usd = Decimal(
+                    f"{(elapsed_sec / 3600.0) * float(inst.hourly_price_usd):.5f}"
+                )
+                if overhead_cost_usd > 0:
+                    cat = (
+                        "GPU_STARTUP"
+                        if prev_status in ("PROVISIONING", "BOOTSTRAPPING")
+                        else "GPU_IDLE"
+                    )
+                    inst.accumulated_cost_usd = Decimal(
+                        str(inst.accumulated_cost_usd or 0)
+                    ) + overhead_cost_usd.quantize(Decimal("0.0001"))
+                    session.add(
+                        CostLedgerEntry(
+                            gpu_instance_id=inst.id,
+                            cost_category=cat,
+                            provider=inst.provider,
+                            duration_sec=Decimal(f"{elapsed_sec:.2f}"),
+                            amount_usd=overhead_cost_usd,
+                            is_retry=False,
+                            metadata_json={"previous_status": prev_status, "destroy": destroy},
+                        )
+                    )
+
         inst.ram_disk_loaded_packs = []
         inst.status = "DESTROYED" if destroy else "STOPPED"
-        inst.last_active_at = datetime.now(timezone.utc)
+        inst.last_active_at = now_utc
         await session.commit()
         return {
             "instance_id": inst.id,
             "status": inst.status,
+            "overhead_cost_usd": float(overhead_cost_usd),
             "ramdisk_wipe": wipe_info,
             "provider_result": vast_res,
         }

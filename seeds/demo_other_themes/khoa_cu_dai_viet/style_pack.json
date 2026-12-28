@@ -1,0 +1,49 @@
+{
+  "theme_slug": "lich-su-phong-kien-dai-viet",
+  "slug": "dai-viet-thi-huong-tu-tai",
+  "name_vi": "Thi Hương — Tú Tài Thời Nguyễn (9:16 Điện Ảnh)",
+  "version_tag": "v2.0-audio-first-9x16",
+  "status": "TUNING",
+  "description_vi": "Gói phong cách phim nhựa 35mm cổ phong thời Nguyễn (TK19) cho định dạng dọc 9:16: trường thi Nam Định lều chõng tre, ánh đèn dầu đêm mưa, sân gạch Bát Tràng, bảng danh chữ Hán và cổ phục thời Nguyễn: áo ngũ thân cổ đứng cài khuy chéo bên phải, khăn vấn đen (sĩ tử) và áo viên lĩnh, mũ cánh chuồn (tân khoa).",
+  "trigger_token": "vn_khoacu_tutai_style",
+  "max_character_focus_pct": 20,
+  "visual_config_json": {
+    "base_image_model": "qwen_image_v1",
+    "base_video_model": "wan2.2_i2v_a14b_fp8",
+    "aspect_ratio_default": "9:16",
+    "preferred_shot_types": [
+      "ATMOSPHERIC_CLOSE",
+      "MEDIUM_WIDE",
+      "MEDIUM_CLOSE",
+      "LOW_WIDE"
+    ],
+    "camera_style_en": "vivid full-color 35mm cinema film photography, rich saturated natural colors, historical Dai Viet documentary cinema, cool slate-blue storm and dawn sky contrasting warm amber oil lamp glow, golden-brown woven bamboo, damp reddish-brown earth, mossy dark terracotta tiles, deep indigo standing-collar ao ngu than robes, crimson and gold lacquer accents, subtle organic film grain, no modern elements, no close-up talking faces",
+    "failure_tags_watch": [
+      "lai_nha_thanh",
+      "lai_trung_quoc",
+      "sai_co_phuc",
+      "mau_khong_dong_nhat",
+      "den_trang_sepia"
+    ],
+    "negative_base_en": "black and white, monochrome, grayscale, sepia tone, desaturated vintage archival photograph, faded daguerreotype, old photo border, photo frame, Manchu queue shaved forehead braid, Qing dynasty hairstyle, ponytail, long hanging braid, Chinese Forbidden City golden glazed roof, red Chinese lanterns, Chinese hanzi neon signs, wuxia fantasy silk robes, glossy CGI game render, anime, manga, modern eyeglasses, plastic skin, modern concrete buildings, electric wires, street lamps, palm trees, coconut trees, tropical lake, tropical lagoon, rolled sleeping mat on back, conical hat on scholar, giant phoenix embroidery on back, bird wings on hat, feathers on cap, modern Latin text, calligraphy logo, seal stamp, watermark"
+  },
+  "post_preset_json": {
+    "tail_trim_sec": 0.3,
+    "lut_file": "assets/dai_viet_35mm_warm.cube",
+    "grain_strength": 6,
+    "target_lufs": -14.0,
+    "true_peak_db": -1.5,
+    "lra": 11.0,
+    "bgm_ducking_db": -18.0,
+    "j_cut_sec": 0.35,
+    "enable_ambient_bed": true,
+    "upscale_mode": "LANCZOS_1080P",
+    "interpolation_mode": "NONE",
+    "target_fps": 16,
+    "subtitle_font": "Arial Unicode MS",
+    "subtitle_font_size": 26,
+    "safe_zone_margin_v": 110,
+    "safe_zone_margin_r": 36
+  },
+  "director_system_prompt": "Bạn là đạo diễn hình ảnh cho dòng phim ngắn khoa cử lịch sử Đại Việt (15–20 giây, dọc 9:16). Luôn mở đầu bằng Hook cận cảnh đạo cụ/ánh sáng có hành động rõ trong 3 giây đầu theo cấu trúc Móc câu → Căng thẳng → Chi tiết con người → Cao trào. Ưu tiên không gian trường thi, lều chõng tre, ánh đèn dầu và cổ phục thời Nguyễn (sĩ tử: áo ngũ thân cổ đứng cài khuy vải chéo, khăn vấn đen trùm kín tóc; tân khoa: áo viên lĩnh, mũ cánh chuồn) (tối đa 20% khung hình nhân vật, không cận mặt đối thoại). Tuyệt đối cấm đầu cạo đuôi sam nhà Thanh, mái vàng Tử Cấm Thành, đèn lồng đỏ và yếu tố hiện đại."
+}

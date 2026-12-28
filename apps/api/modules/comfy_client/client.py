@@ -32,6 +32,35 @@ class ComfyHeadlessClient:
         resp.raise_for_status()
         return resp.json()
 
+    def get_vram_stats(self) -> dict[str, Any]:
+        """Đọc thông số bộ nhớ GPU thực tế từ /system_stats của ComfyUI."""
+        stats = self.health_check()
+        devices = list(stats.get("devices") or [])
+        dev = devices[0] if devices else {}
+        gib = float(1024**3)
+        total_b = float(dev.get("vram_total") or 0.0)
+        free_b = float(dev.get("vram_free") or 0.0)
+        used_b = max(0.0, total_b - free_b)
+        util_pct = round((used_b / total_b) * 100.0, 1) if total_b > 0 else 0.0
+        return {
+            "device_name": str(dev.get("name") or "CUDA Device"),
+            "vram_total_gb": round(total_b / gib, 2),
+            "vram_free_gb": round(free_b / gib, 2),
+            "vram_used_gb": round(used_b / gib, 2),
+            "torch_vram_total_gb": round(float(dev.get("torch_vram_total") or 0.0) / gib, 2),
+            "torch_vram_free_gb": round(float(dev.get("torch_vram_free") or 0.0) / gib, 2),
+            "utilization_pct": util_pct,
+        }
+
+    def free_memory(self, *, unload_models: bool = True, free_memory: bool = True) -> bool:
+        """Gửi yêu cầu giải phóng VRAM / dỡ model qua endpoint /free của ComfyUI."""
+        resp = self._client.post(
+            f"{self.base_url}/free",
+            json={"unload_models": unload_models, "free_memory": free_memory},
+        )
+        resp.raise_for_status()
+        return True
+
     def upload_image(
         self,
         local_path: Path,
@@ -99,10 +128,15 @@ class ComfyHeadlessClient:
             resp.raise_for_status()
             history = resp.json()
             if prompt_id in history:
+                entry = history[prompt_id]
+                status_info = entry.get("status") or {}
+                if str(status_info.get("status_str") or "").lower() == "error":
+                    msgs = status_info.get("messages") or []
+                    raise RuntimeError(f"ComfyUI thực thi lỗi cho prompt '{prompt_id}': {msgs}")
                 elapsed = time.monotonic() - started
                 return {
                     "prompt_id": prompt_id,
-                    "outputs": history[prompt_id].get("outputs", {}),
+                    "outputs": entry.get("outputs", {}),
                     "elapsed_sec": round(elapsed, 2),
                     "gpu_cost_usd": self.estimate_gpu_cost_usd(elapsed),
                 }

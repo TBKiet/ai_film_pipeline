@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import shlex
+import subprocess
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Literal
@@ -282,6 +283,10 @@ async def preview_ffmpeg_command(
     sub = proj.subtitle_style_json or {}
     grain = int(vf.get("grain_strength", 7))
     margin_v = int(sub.get("safe_zone_margin_v", 75))
+    j_cut_sec = float(vf.get("j_cut_sec", 0.0) or 0.0)
+    upscale_mode = str(vf.get("upscale_mode") or "NONE")
+    target_fps = vf.get("target_fps")
+    enable_ambient = bool(vf.get("enable_ambient_bed", False))
 
     if req.export_mode == "LOSSLESS":
         cmd = [
@@ -328,6 +333,18 @@ async def preview_ffmpeg_command(
             f"exports/{episode_id}_smart_cut.mp4",
         ]
     else:
+        extra_filters: list[str] = ["lut3d"]
+        if upscale_mode == "LANCZOS_1080P":
+            extra_filters.append("upscale=1080p:lanczos")
+        if target_fps:
+            extra_filters.append(f"minterpolate=fps={int(target_fps)}")
+        extra_filters.append(f"noise=alls={grain}:allf=t+u")
+        extra_filters.append(f"subtitles:MarginV={margin_v}")
+        audio_notes = "loudnorm=I=-14.0:TP=-1.5:LRA=11"
+        if j_cut_sec > 0:
+            audio_notes = f"j_cut={j_cut_sec:.2f}s," + audio_notes
+        if enable_ambient:
+            audio_notes = "ambient_bed," + audio_notes
         cmd = [
             "ffmpeg",
             "-f",
@@ -339,7 +356,7 @@ async def preview_ffmpeg_command(
             "-i",
             "vo_48k.wav",
             "-filter_complex",
-            f"lut3d,noise=alls={grain}:allf=t+u,subtitles:MarginV={margin_v};loudnorm=I=-14.0:TP=-1.5:LRA=11",
+            f"{','.join(extra_filters)};{audio_notes}",
             "-c:v",
             "libx264",
             "-crf",
@@ -472,16 +489,82 @@ async def export_episode_video(
                 if cand_lut and Path(cand_lut).is_file():
                     lut_path = Path(cand_lut)
 
+        ambient_path: Path | None = None
+        if bool(vf.get("enable_ambient_bed", False)):
+            amb_row = (
+                await session.execute(
+                    select(StylePackAsset).where(
+                        StylePackAsset.style_pack_version_id == ep.style_pack_version_id,
+                        StylePackAsset.asset_type == "SFX_AMBIENCE",
+                    )
+                )
+            ).scalars().first()
+            if amb_row:
+                cand_amb = (amb_row.metadata_json or {}).get("local_seed_path")
+                if cand_amb and Path(cand_amb).is_file():
+                    ambient_path = Path(cand_amb)
+            if ambient_path is None and sfx_local and Path(sfx_local).is_file():
+                ambient_path = Path(sfx_local)
+            if ambient_path is None:
+                fallback_amb = export_dir / "ambient_bed.wav"
+                subprocess.run(
+                    [
+                        "ffmpeg",
+                        "-y",
+                        "-hide_banner",
+                        "-loglevel",
+                        "error",
+                        "-f",
+                        "lavfi",
+                        "-i",
+                        "anoisesrc=color=pink:sample_rate=48000:duration=4.0:amplitude=0.05",
+                        "-af",
+                        "highpass=f=80,lowpass=f=900,volume=0.04",
+                        "-ac",
+                        "2",
+                        "-c:a",
+                        "pcm_s16le",
+                        str(fallback_amb),
+                    ],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                )
+                ambient_path = fallback_amb
+
+        raw_upscale = str(vf.get("upscale_mode") or "NONE").upper()
+        if raw_upscale == "REAL_ESRGAN_1080P":
+            upscale_mode_val: Literal["NONE", "LANCZOS_1080P", "REAL_ESRGAN_1080P"] = "REAL_ESRGAN_1080P"
+        elif raw_upscale == "LANCZOS_1080P":
+            upscale_mode_val = "LANCZOS_1080P"
+        else:
+            upscale_mode_val = "NONE"
+        raw_interp = str(vf.get("interpolation_mode") or "RIFE").upper()
+        if raw_interp == "RIFE":
+            interp_val: Literal["BLEND", "MCI", "RIFE"] = "RIFE"
+        elif raw_interp == "MCI":
+            interp_val = "MCI"
+        else:
+            interp_val = "BLEND"
+        raw_fps = vf.get("target_fps")
+        target_fps_val = int(raw_fps) if raw_fps else None
+
         res = export_master(
             segments,
             out_mp4,
             vo_audio_path=Path(vo_local) if use_vo and vo_local and Path(vo_local).is_file() else None,
             sfx_audio_path=Path(sfx_local) if use_sfx and sfx_local and Path(sfx_local).is_file() else None,
+            ambient_audio_path=ambient_path,
+            j_cut_sec=float(vf.get("j_cut_sec", 0.0) or 0.0),
+            dip_to_black_sec=float(vf.get("dip_to_black_sec", 0.0) or 0.0),
+            upscale_mode=upscale_mode_val,
+            target_fps=target_fps_val,
+            interpolation_mode=interp_val,
             lut_cube_path=lut_path,
             subtitle_srt_path=srt_arg,
             aspect_ratio=req.aspect_ratio,
             grain_strength=int(vf.get("grain_strength", 7)),
-            subtitle_font_size=int(sub_style.get("font_size", 16)),
+            subtitle_font_size=int(sub_style.get("font_size", 20)),
             safe_zone_margin_v=int(sub_style.get("safe_zone_margin_v", 75)),
             safe_zone_margin_r=int(sub_style.get("safe_zone_margin_r", 90)),
         )

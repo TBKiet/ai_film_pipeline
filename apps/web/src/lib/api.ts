@@ -2,21 +2,26 @@ import type {
   BatchEpisodeDraft,
   BatchRunResponse,
   BriefSchema,
+  CostLedgerSummaryResponse,
   DAGCatalogResponse,
   DAGGraph,
   EditProjectItem,
   EpisodeAssetsResponse,
   EpisodeDetail,
+  EpisodeQAReport,
   EpisodeSummary,
   ExportResponse,
   EditSegment,
   EditStream,
   GPUInstanceItem,
+  JobRecoverResponse,
+  LoraLifecycleStatus,
   LoraTrainingJobItem,
   OntologyItem,
   PhaseGroup,
   PreviewCommandResponse,
   PromoteGoldenResponse,
+  RenderJobsResponse,
   RunGraphResponse,
   SaveGraphResponse,
   SeriesItem,
@@ -204,6 +209,41 @@ export function promoteGoldenPack(
   return apiRequest(`/style-packs/${packId}/versions/${versionId}/promote`, {
     method: "POST",
   });
+}
+
+export function updateAssetLifecycle(
+  packId: string,
+  versionId: string,
+  assetId: string,
+  lifecycleStatus: LoraLifecycleStatus,
+  validationNoteVi = ""
+): Promise<Record<string, unknown>> {
+  return apiRequest(
+    `/style-packs/${packId}/versions/${versionId}/assets/${assetId}/lifecycle`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({
+        lifecycle_status: lifecycleStatus,
+        validation_note_vi: validationNoteVi,
+      }),
+    }
+  );
+}
+
+export function getCostSummary(
+  episodeId?: string | null
+): Promise<CostLedgerSummaryResponse> {
+  const qs = episodeId ? `?episode_id=${encodeURIComponent(episodeId)}` : "";
+  return apiRequest(`/costs/summary${qs}`);
+}
+
+export function fetchRenderJobs(episodeId?: string | null): Promise<RenderJobsResponse> {
+  const qs = episodeId ? `?episode_id=${encodeURIComponent(episodeId)}` : "";
+  return apiRequest(`/jobs${qs}`);
+}
+
+export function recoverStaleJobs(): Promise<JobRecoverResponse> {
+  return apiRequest("/jobs/recover", { method: "POST" });
 }
 
 export function createTheme(payload: {
@@ -467,6 +507,12 @@ export function approveShotVideo(
   });
 }
 
+export function runEpisodeQA(episodeId: string): Promise<EpisodeQAReport> {
+  return apiRequest(`/episodes/${episodeId}/qa/run`, {
+    method: "POST",
+  });
+}
+
 export function fetchGpuInstances(): Promise<GPUInstanceItem[]> {
   return apiRequest("/gpu/instances");
 }
@@ -597,6 +643,7 @@ export function createEpisodeWebSocket(
   let closedByCaller = false;
   let socket: WebSocket | null = null;
   let retryAttempt = 0;
+  let lastSeq = 0;
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   let pingTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -614,7 +661,8 @@ export function createEpisodeWebSocket(
   const connect = () => {
     if (closedByCaller) return;
     try {
-      socket = new WebSocket(`${WS_BASE_URL}/ws/episodes/${episodeId}`);
+      const qs = lastSeq > 0 ? `?last_seq=${lastSeq}` : "";
+      socket = new WebSocket(`${WS_BASE_URL}/ws/episodes/${episodeId}${qs}`);
     } catch {
       onStatusChange(false);
       scheduleReconnect();
@@ -635,6 +683,9 @@ export function createEpisodeWebSocket(
     socket.onmessage = (evt) => {
       try {
         const parsed = JSON.parse(String(evt.data)) as WsStudioEvent;
+        if (typeof parsed.seq === "number" && parsed.seq > lastSeq) {
+          lastSeq = parsed.seq;
+        }
         onMessage(parsed);
       } catch {
         // Bỏ qua frame không phải JSON

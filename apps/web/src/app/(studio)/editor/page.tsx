@@ -55,6 +55,10 @@ export default function LosslessCutEditorPage() {
   const [applyLut, setApplyLut] = useState(true);
   const [grainStrength, setGrainStrength] = useState(7);
   const [safeZoneMarginV, setSafeZoneMarginV] = useState(75);
+  const [jCutEnabled, setJCutEnabled] = useState(false);
+  const [ambientBedEnabled, setAmbientBedEnabled] = useState(false);
+  const [upscale1080p, setUpscale1080p] = useState(false);
+  const [interpolate32fps, setInterpolate32fps] = useState(false);
 
   const [previewMode, setPreviewMode] = useState<
     "LOSSLESS" | "SMART_CUT" | "MASTER_RENDER"
@@ -82,6 +86,10 @@ export default function LosslessCutEditorPage() {
     setApplyLut(vf.apply_lut !== false);
     setGrainStrength(Number(vf.grain_strength ?? 7));
     setSafeZoneMarginV(Number(sub.safe_zone_margin_v ?? 75));
+    setJCutEnabled(Number(vf.j_cut_sec ?? 0) > 0);
+    setAmbientBedEnabled(Boolean(vf.enable_ambient_bed));
+    setUpscale1080p(String(vf.upscale_mode ?? "NONE") === "LANCZOS_1080P");
+    setInterpolate32fps(Number(vf.target_fps ?? 0) >= 24);
   }, []);
 
   useEffect(() => {
@@ -320,7 +328,15 @@ export default function LosslessCutEditorPage() {
       await saveEditorProject(activeEpisode.id, {
         segments_json: segments.map((s, order) => ({ ...s, order })),
         streams_json: streams,
-        visual_filters_json: { apply_lut: applyLut, grain_strength: grainStrength },
+        visual_filters_json: {
+          apply_lut: applyLut,
+          grain_strength: grainStrength,
+          j_cut_sec: jCutEnabled ? 0.35 : 0.0,
+          enable_ambient_bed: ambientBedEnabled,
+          upscale_mode: upscale1080p ? "LANCZOS_1080P" : "NONE",
+          target_fps: interpolate32fps ? 32 : null,
+          interpolation_mode: "BLEND",
+        },
         subtitle_style_json: {
           safe_zone_margin_v: safeZoneMarginV,
           safe_zone_margin_r: 90,
@@ -364,7 +380,15 @@ export default function LosslessCutEditorPage() {
       await saveEditorProject(activeEpisode.id, {
         segments_json: segments.map((s, order) => ({ ...s, order })),
         streams_json: streams,
-        visual_filters_json: { apply_lut: applyLut, grain_strength: grainStrength },
+        visual_filters_json: {
+          apply_lut: applyLut,
+          grain_strength: grainStrength,
+          j_cut_sec: jCutEnabled ? 0.35 : 0.0,
+          enable_ambient_bed: ambientBedEnabled,
+          upscale_mode: upscale1080p ? "LANCZOS_1080P" : "NONE",
+          target_fps: interpolate32fps ? 32 : null,
+          interpolation_mode: "BLEND",
+        },
         subtitle_style_json: {
           safe_zone_margin_v: safeZoneMarginV,
           safe_zone_margin_r: 90,
@@ -664,6 +688,10 @@ export default function LosslessCutEditorPage() {
               applyLut={applyLut}
               grainStrength={grainStrength}
               safeZoneMarginV={safeZoneMarginV}
+              jCutEnabled={jCutEnabled}
+              ambientBedEnabled={ambientBedEnabled}
+              upscale1080p={upscale1080p}
+              interpolate32fps={interpolate32fps}
               commandPreview={commandPreview}
               activePreviewMode={previewMode}
               onToggleStream={(sid) =>
@@ -686,6 +714,14 @@ export default function LosslessCutEditorPage() {
                   setGrainStrength(patch.grainStrength);
                 if (patch.safeZoneMarginV !== undefined)
                   setSafeZoneMarginV(patch.safeZoneMarginV);
+                if (patch.jCutEnabled !== undefined)
+                  setJCutEnabled(patch.jCutEnabled);
+                if (patch.ambientBedEnabled !== undefined)
+                  setAmbientBedEnabled(patch.ambientBedEnabled);
+                if (patch.upscale1080p !== undefined)
+                  setUpscale1080p(patch.upscale1080p);
+                if (patch.interpolate32fps !== undefined)
+                  setInterpolate32fps(patch.interpolate32fps);
               }}
               onPreviewMode={(m) => void handlePreviewMode(m)}
             />

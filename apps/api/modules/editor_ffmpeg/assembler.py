@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import shlex
+import shutil
 import struct
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 from typing import Any, Literal
@@ -191,6 +194,102 @@ def build_trimmed_segments(
     return segments
 
 
+def _split_subtitle_clauses(text: str, *, max_words: int = 9) -> list[str]:
+    """Tách câu thoại dài hơn max_words theo dấu ',' hoặc '—' để mỗi cue tối đa ~2 dòng gọn đẹp."""
+    clean = " ".join(text.split())
+    if not clean:
+        return []
+    if len(clean.split()) <= max_words:
+        return [clean]
+    parts = [p.strip(" ,—-") for p in re.split(r"\s*[—]\s*|,\s+", clean) if p.strip(" ,—-")]
+    if len(parts) <= 1:
+        words = clean.split()
+        mid = (len(words) + 1) // 2
+        return [" ".join(words[:mid]), " ".join(words[mid:])]
+    # Gom các vế nhỏ thành tối đa 2 cụm cân đối khi có >2 dấu phẩy
+    if len(parts) > 2:
+        total_w = sum(len(p.split()) for p in parts)
+        left: list[str] = []
+        acc = 0
+        for p in parts:
+            left.append(p)
+            acc += len(p.split())
+            if acc >= total_w / 2:
+                break
+        right = parts[len(left):]
+        if right:
+            return [", ".join(left), ", ".join(right)]
+    return parts
+
+
+def _parse_srt_ts(ts: str) -> float:
+    hms, ms = ts.strip().replace(".", ",").split(",", 1)
+    h, m, s = [int(x) for x in hms.split(":")]
+    return h * 3600 + m * 60 + s + int(ms) / 1000.0
+
+
+def _format_ass_ts(seconds: float) -> str:
+    cs_total = max(0, int(round(seconds * 100)))
+    hrs, rem = divmod(cs_total, 360_000)
+    mins, rem = divmod(rem, 6_000)
+    secs, cs = divmod(rem, 100)
+    return f"{hrs}:{mins:02d}:{secs:02d}.{cs:02d}"
+
+
+def _srt_to_scaled_ass(
+    srt_path: Path,
+    ass_path: Path,
+    *,
+    play_res_x: int,
+    play_res_y: int,
+    font_name: str,
+    font_size: int,
+    margin_v: int,
+    margin_l: int = 24,
+    margin_r: int = 36,
+    outline: float = 1.8,
+    shadow: float = 1.0,
+) -> Path:
+    """Chuyển .SRT sang .ASS với PlayRes chuẩn tỷ lệ để tránh libass phóng to chữ từ PlayResY=288 mặc định."""
+    raw = srt_path.read_text(encoding="utf-8")
+    header = (
+        "[Script Info]\n"
+        "ScriptType: v4.00+\n"
+        f"PlayResX: {play_res_x}\n"
+        f"PlayResY: {play_res_y}\n"
+        "WrapStyle: 0\n"
+        "ScaledBorderAndShadow: yes\n\n"
+        "[V4+ Styles]\n"
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
+        "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
+        "Alignment, MarginL, MarginR, MarginV, Encoding\n"
+        f"Style: Default,{font_name},{font_size},&H00FFFFFF,&H000000FF,&H00000000,&H64000000,"
+        f"-1,0,0,0,100,100,0,0,1,{outline:.1f},{shadow:.1f},2,{margin_l},{margin_r},{margin_v},1\n\n"
+        "[Events]\n"
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+    )
+    events: list[str] = []
+    for block in re.split(r"\r?\n\r?\n", raw.strip()):
+        lines = [ln.strip() for ln in block.splitlines() if ln.strip()]
+        if len(lines) < 2:
+            continue
+        ts_line = next((ln for ln in lines if "-->" in ln), None)
+        if ts_line is None:
+            continue
+        ts_idx = lines.index(ts_line)
+        t_start_s, t_end_s = [p.strip() for p in ts_line.split("-->", 1)]
+        text = r"\N".join(lines[ts_idx + 1 :])
+        if not text:
+            continue
+        events.append(
+            f"Dialogue: 0,{_format_ass_ts(_parse_srt_ts(t_start_s))},"
+            f"{_format_ass_ts(_parse_srt_ts(t_end_s))},Default,,0,0,0,,{text}"
+        )
+    ass_path.parent.mkdir(parents=True, exist_ok=True)
+    ass_path.write_text(header + "\n".join(events) + "\n", encoding="utf-8")
+    return ass_path
+
+
 def generate_forced_aligned_srt(segments: list[Segment], output_srt_path: Path) -> Path:
     """Sinh phụ đề .SRT chuẩn dấu từ kịch bản gốc đã duyệt (Forced Alignment theo mốc segment)."""
     kept = sorted((s for s in segments if s.keep), key=lambda s: s.order)
@@ -202,10 +301,24 @@ def generate_forced_aligned_srt(segments: list[Segment], output_srt_path: Path) 
         if seg.subtitle_vi.strip():
             start_ts = cursor + 0.08
             end_ts = max(start_ts + 0.4, cursor + dur - 0.08)
-            blocks.append(
-                f"{cue_idx}\n{_format_srt_ts(start_ts)} --> {_format_srt_ts(end_ts)}\n{seg.subtitle_vi.strip()}\n"
-            )
-            cue_idx += 1
+            clauses = _split_subtitle_clauses(seg.subtitle_vi.strip(), max_words=9)
+            if len(clauses) <= 1:
+                blocks.append(
+                    f"{cue_idx}\n{_format_srt_ts(start_ts)} --> {_format_srt_ts(end_ts)}\n{clauses[0]}\n"
+                )
+                cue_idx += 1
+            else:
+                total_chars = max(1, sum(len(c) for c in clauses))
+                span = max(0.6, end_ts - start_ts)
+                t_cur = start_ts
+                for c_i, clause in enumerate(clauses):
+                    frac = len(clause) / total_chars
+                    t_next = end_ts if c_i == len(clauses) - 1 else round(t_cur + span * frac, 3)
+                    blocks.append(
+                        f"{cue_idx}\n{_format_srt_ts(t_cur)} --> {_format_srt_ts(max(t_cur + 0.35, t_next))}\n{clause}\n"
+                    )
+                    cue_idx += 1
+                    t_cur = t_next
         cursor += dur
 
     output_srt_path.parent.mkdir(parents=True, exist_ok=True)
@@ -466,6 +579,146 @@ def _target_canvas_size(aspect_ratio: Literal["9:16", "16:9", "1:1"], src_w: int
     return tw, th
 
 
+def interpolate_video_rife(
+    input_video_path: Path,
+    output_video_path: Path,
+    *,
+    target_fps: int = 32,
+    rife_bin: str | None = None,
+) -> tuple[Path, str]:
+    """Tăng FPS bằng RIFE (nếu có binary rife-ncnn-vulkan), fallback sang FFmpeg MCI (không dùng blend)."""
+    output_video_path.parent.mkdir(parents=True, exist_ok=True)
+    exe = rife_bin or os.getenv("VNFILM_RIFE_BIN") or shutil.which("rife-ncnn-vulkan")
+    if exe:
+        src_info = probe_media(input_video_path)
+        out_frames_count = max(2, int(round(src_info.duration_sec * max(24, target_fps))))
+        with tempfile.TemporaryDirectory(prefix="vnfilm_rife_") as td:
+            in_dir = Path(td) / "in"
+            out_dir = Path(td) / "out"
+            in_dir.mkdir()
+            out_dir.mkdir()
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                    "-i", str(input_video_path),
+                    str(in_dir / "frame_%06d.png"),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            subprocess.run(
+                [exe, "-i", str(in_dir), "-o", str(out_dir), "-n", str(out_frames_count)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                    "-framerate", str(target_fps),
+                    "-i", str(out_dir / "%08d.png"),
+                    "-c:v", "libx264", "-preset", "fast", "-crf", "16",
+                    "-pix_fmt", "yuv420p",
+                    str(output_video_path),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+        return output_video_path, "RIFE_NCNN"
+
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            "-i", str(input_video_path),
+            "-vf", f"minterpolate=fps={int(target_fps)}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1",
+            "-c:v", "libx264", "-preset", "fast", "-crf", "16",
+            "-pix_fmt", "yuv420p",
+            str(output_video_path),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return output_video_path, "FFMPEG_MCI_FALLBACK"
+
+
+def upscale_video_realesrgan(
+    input_video_path: Path,
+    output_video_path: Path,
+    *,
+    target_size: tuple[int, int] = (1080, 1920),
+    realesrgan_bin: str | None = None,
+    model_name: str = "realesrgan-x4plus",
+) -> tuple[Path, str]:
+    """Phóng to video bằng Real-ESRGAN (nếu có binary), fallback sang Lanczos + Unsharp."""
+    output_video_path.parent.mkdir(parents=True, exist_ok=True)
+    tw, th = target_size
+    exe = realesrgan_bin or os.getenv("VNFILM_REALESRGAN_BIN") or shutil.which("realesrgan-ncnn-vulkan")
+    if exe:
+        fps_out = subprocess.run(
+            [
+                "ffprobe", "-v", "error", "-select_streams", "v:0",
+                "-show_entries", "stream=r_frame_rate",
+                "-of", "default=noprint_wrappers=1:nokey=1",
+                str(input_video_path),
+            ],
+            check=True, capture_output=True, text=True,
+        ).stdout.strip() or "32"
+        with tempfile.TemporaryDirectory(prefix="vnfilm_esrgan_") as td:
+            in_dir = Path(td) / "in"
+            out_dir = Path(td) / "out"
+            in_dir.mkdir()
+            out_dir.mkdir()
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                    "-i", str(input_video_path),
+                    str(in_dir / "frame_%06d.png"),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            subprocess.run(
+                [exe, "-i", str(in_dir), "-o", str(out_dir), "-n", model_name, "-s", "2", "-f", "png"],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                    "-framerate", fps_out,
+                    "-i", str(out_dir / "frame_%06d.png"),
+                    "-vf", f"scale={tw}:{th}:flags=lanczos",
+                    "-c:v", "libx264", "-preset", "fast", "-crf", "16",
+                    "-pix_fmt", "yuv420p",
+                    str(output_video_path),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+        return output_video_path, "REAL_ESRGAN_NCNN"
+
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            "-i", str(input_video_path),
+            "-vf", f"scale={tw}:{th}:flags=lanczos,unsharp=5:5:0.45:5:5:0.0",
+            "-c:v", "libx264", "-preset", "fast", "-crf", "16",
+            "-pix_fmt", "yuv420p",
+            str(output_video_path),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return output_video_path, "FFMPEG_LANCZOS_FALLBACK"
+
+
 def export_master(
     segments: list[Segment],
     output_video_path: Path,
@@ -473,17 +726,23 @@ def export_master(
     vo_audio_path: Path | None = None,
     sfx_audio_path: Path | None = None,
     bgm_audio_path: Path | None = None,
+    ambient_audio_path: Path | None = None,
+    j_cut_sec: float = 0.0,
+    dip_to_black_sec: float = 0.0,
+    upscale_mode: Literal["NONE", "LANCZOS_1080P", "REAL_ESRGAN_1080P"] = "NONE",
+    target_fps: int | None = None,
+    interpolation_mode: Literal["NONE", "BLEND", "MCI", "RIFE"] = "NONE",
     lut_cube_path: Path | None = None,
     subtitle_srt_path: Path | None = None,
     aspect_ratio: Literal["9:16", "16:9", "1:1"] | None = None,
     grain_strength: int = 8,
     subtitle_font: str = "Arial Unicode MS",
-    subtitle_font_size: int = 20,
-    safe_zone_margin_v: int = 75,
-    safe_zone_margin_r: int = 90,
+    subtitle_font_size: int = 26,
+    safe_zone_margin_v: int = 110,
+    safe_zone_margin_r: int = 36,
     target_lufs: float = -14.0,
 ) -> ExportResult:
-    """Xuất Master: tỉa đoạn + đổi tỷ lệ nền mờ + 3D LUT + hạt phim 35mm + phụ đề Safe Zone + 2-pass -14 LUFS."""
+    """Xuất Master: tỉa đoạn + đổi tỷ lệ nền mờ + upscale 1080p + 32fps + 3D LUT + hạt phim 35mm + J-cut/ambient + phụ đề Safe Zone + 2-pass -14 LUFS."""
     kept = sorted((s for s in segments if s.keep), key=lambda s: s.order)
     if not kept:
         raise ValueError("Không có phân đoạn (Segment) nào được đánh dấu Giữ (keep=True).")
@@ -499,6 +758,19 @@ def export_master(
         if aspect_ratio and src_info
         else None
     )
+
+    upscale_size: tuple[int, int] | None = None
+    if upscale_mode in ("LANCZOS_1080P", "REAL_ESRGAN_1080P"):
+        eff_ar = aspect_ratio
+        if eff_ar is None and src_info and src_info.height > 0:
+            ratio = src_info.width / src_info.height
+            eff_ar = "9:16" if ratio < 0.85 else ("16:9" if ratio > 1.2 else "1:1")
+        if eff_ar == "9:16":
+            upscale_size = (1080, 1920)
+        elif eff_ar == "16:9":
+            upscale_size = (1920, 1080)
+        else:
+            upscale_size = (1080, 1080)
 
     cmd = [
         "ffmpeg",
@@ -517,6 +789,7 @@ def export_master(
     vo_idx: int | None = None
     sfx_idx: int | None = None
     bgm_idx: int | None = None
+    amb_idx: int | None = None
     if vo_audio_path and vo_audio_path.exists():
         cmd += ["-i", str(vo_audio_path)]
         vo_idx = next_idx
@@ -529,29 +802,62 @@ def export_master(
         cmd += ["-i", str(bgm_audio_path)]
         bgm_idx = next_idx
         next_idx += 1
+    if ambient_audio_path and ambient_audio_path.exists():
+        cmd += ["-stream_loop", "-1", "-i", str(ambient_audio_path)]
+        amb_idx = next_idx
+        next_idx += 1
 
-    # Xây chuỗi filter video (hỗ trợ nền mờ khi đổi tỷ lệ 9:16 <-> 16:9 <-> 1:1)
+    # Xây chuỗi filter video (hỗ trợ nền mờ, upscale 1080p, nội suy fps & dip-to-black)
     v_filters: list[str] = ["format=yuv420p"]
+    if upscale_size is not None:
+        uw, uh = upscale_size
+        v_filters.append(
+            f"scale={uw}:{uh}:flags=lanczos,unsharp=5:5:0.45:5:5:0.0"
+        )
+    if target_fps is not None and int(target_fps) >= 24 and interpolation_mode != "NONE":
+        if interpolation_mode in ("MCI", "RIFE"):
+            # Khi chạy trong filter_complex đơn bước (không có binary RIFE riêng), dùng MCI thay cho blend để tránh bóng ma.
+            v_filters.append(
+                f"minterpolate=fps={int(target_fps)}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1"
+            )
+        else:
+            v_filters.append(f"minterpolate=fps={int(target_fps)}:mi_mode=blend")
+    if dip_to_black_sec > 0:
+        v_filters.append(f"fade=t=in:st=0:d={dip_to_black_sec:.2f}")
     if lut_cube_path and lut_cube_path.exists():
         v_filters.append(f"lut3d=file='{_escape_filter_path(lut_cube_path)}':interp=trilinear")
     if grain_strength > 0:
         v_filters.append(f"noise=alls={grain_strength}:allf=t+u")
+    temp_ass_path: Path | None = None
     if subtitle_srt_path and subtitle_srt_path.exists():
+        eff_ar_sub = aspect_ratio
+        if eff_ar_sub is None and src_info and src_info.height > 0:
+            ratio_s = src_info.width / src_info.height
+            eff_ar_sub = "9:16" if ratio_s < 0.85 else ("16:9" if ratio_s > 1.2 else "1:1")
+        if eff_ar_sub == "9:16":
+            play_res_x, play_res_y = 384, 682
+        elif eff_ar_sub == "16:9":
+            play_res_x, play_res_y = 682, 384
+        else:
+            play_res_x, play_res_y = 512, 512
         eff_font_size = subtitle_font_size
         eff_margin_r = safe_zone_margin_r
-        # Tự cân chỉnh cỡ chữ & lề phải nếu độ phân giải nguồn nhỏ hơn HD (tránh chữ quá to)
-        src_w_check = (reframe_size[0] if reframe_size else (src_info.width if src_info else 720))
-        if src_w_check <= 540 and eff_font_size > 14:
-            eff_font_size = 14
-            eff_margin_r = min(eff_margin_r, 40)
-        force_style = (
-            f"FontName={subtitle_font},FontSize={eff_font_size},"
-            f"PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,Outline=2,"
-            f"MarginV={safe_zone_margin_v},MarginR={eff_margin_r},Alignment=2"
+        eff_margin_v = safe_zone_margin_v
+        temp_ass_path = output_video_path.parent / f".{output_video_path.stem}_sub.ass"
+        _srt_to_scaled_ass(
+            subtitle_srt_path,
+            temp_ass_path,
+            play_res_x=play_res_x,
+            play_res_y=play_res_y,
+            font_name=subtitle_font,
+            font_size=eff_font_size,
+            margin_v=eff_margin_v,
+            margin_l=24,
+            margin_r=eff_margin_r,
+            outline=1.8,
+            shadow=1.0,
         )
-        v_filters.append(
-            f"subtitles=filename='{_escape_filter_path(subtitle_srt_path)}':force_style='{force_style}'"
-        )
+        v_filters.append(f"ass=filename='{_escape_filter_path(temp_ass_path)}'")
 
     filter_parts: list[str] = []
     if reframe_size is not None:
@@ -565,15 +871,19 @@ def export_master(
     else:
         filter_parts.append(f"[0:v]{','.join(v_filters)}[vout]")
 
-    # Xây chuỗi filter audio (SFX cân bằng + Auto-Ducking BGM + 2-pass loudnorm -14 LUFS)
-    audio_file_list: list[Path] = []
+    # Xây chuỗi filter audio (SFX cân bằng + J-cut pre-lap + ambient xuyên suốt + Auto-Ducking + 2-pass loudnorm)
+    safe_j_cut = max(0.0, min(1.5, float(j_cut_sec)))
+    audio_file_list: list[tuple[Path, bool]] = []
     if vo_idx is not None and vo_audio_path is not None:
-        audio_file_list.append(vo_audio_path)
+        audio_file_list.append((vo_audio_path, False))
     if sfx_idx is not None and sfx_audio_path is not None:
-        audio_file_list.append(sfx_audio_path)
+        audio_file_list.append((sfx_audio_path, False))
     if bgm_idx is not None and bgm_audio_path is not None:
-        audio_file_list.append(bgm_audio_path)
+        audio_file_list.append((bgm_audio_path, False))
+    if amb_idx is not None and ambient_audio_path is not None:
+        audio_file_list.append((ambient_audio_path, True))
 
+    total_kept_dur = max(0.5, sum(max(0.0, s.end - s.start) for s in kept))
     has_audio_out = len(audio_file_list) > 0
     if has_audio_out:
         pre_parts: list[str] = []
@@ -581,7 +891,12 @@ def export_master(
         if vo_idx is not None:
             mix_inputs.append(f"[{vo_idx}:a]")
             if sfx_idx is not None:
-                pre_parts.append(f"[{sfx_idx}:a]volume=0.42[sfx_bed]")
+                sfx_chain = (
+                    f"atrim=start={safe_j_cut:.3f},asetpts=PTS-STARTPTS,afade=t=in:st=0:d={safe_j_cut:.3f},volume=0.42"
+                    if safe_j_cut > 0
+                    else "volume=0.42"
+                )
+                pre_parts.append(f"[{sfx_idx}:a]{sfx_chain}[sfx_bed]")
                 pre_parts.append(
                     f"[sfx_bed][{vo_idx}:a]sidechaincompress=threshold=0.025:ratio=3.5:attack=15:release=220[sfx_duck]"
                 )
@@ -591,11 +906,32 @@ def export_master(
                     f"[{bgm_idx}:a][{vo_idx}:a]sidechaincompress=threshold=0.02:ratio=6:attack=20:release=250[bgm_duck]"
                 )
                 mix_inputs.append("[bgm_duck]")
+            if amb_idx is not None:
+                amb_fade = max(0.25, safe_j_cut)
+                pre_parts.append(
+                    f"[{amb_idx}:a]atrim=0:{total_kept_dur:.3f},afade=t=in:st=0:d={amb_fade:.2f},volume=0.22[amb_bed]"
+                )
+                pre_parts.append(
+                    f"[amb_bed][{vo_idx}:a]sidechaincompress=threshold=0.02:ratio=3.0:attack=20:release=250[amb_duck]"
+                )
+                mix_inputs.append("[amb_duck]")
         else:
             if sfx_idx is not None:
-                mix_inputs.append(f"[{sfx_idx}:a]")
+                if safe_j_cut > 0:
+                    pre_parts.append(
+                        f"[{sfx_idx}:a]atrim=start={safe_j_cut:.3f},asetpts=PTS-STARTPTS,afade=t=in:st=0:d={safe_j_cut:.3f}[sfx_jc]"
+                    )
+                    mix_inputs.append("[sfx_jc]")
+                else:
+                    mix_inputs.append(f"[{sfx_idx}:a]")
             if bgm_idx is not None:
                 mix_inputs.append(f"[{bgm_idx}:a]")
+            if amb_idx is not None:
+                amb_fade = max(0.25, safe_j_cut)
+                pre_parts.append(
+                    f"[{amb_idx}:a]atrim=0:{total_kept_dur:.3f},afade=t=in:st=0:d={amb_fade:.2f},volume=0.22[amb_bed]"
+                )
+                mix_inputs.append("[amb_bed]")
 
         if len(mix_inputs) > 1:
             pre_parts.append(
@@ -607,7 +943,9 @@ def export_master(
 
         # Pass 1 đo loudnorm
         p1_cmd = ["ffmpeg", "-hide_banner"]
-        for af in audio_file_list:
+        for af, is_loop in audio_file_list:
+            if is_loop:
+                p1_cmd += ["-stream_loop", "-1"]
             p1_cmd += ["-i", str(af)]
         p1_parts: list[str] = []
         p1_mix: list[str] = []
@@ -619,7 +957,12 @@ def export_master(
             p1_cursor += 1
         if sfx_idx is not None:
             if p1_vo is not None:
-                p1_parts.append(f"[{p1_cursor}:a]volume=0.42[sfx_bed]")
+                sfx_chain = (
+                    f"atrim=start={safe_j_cut:.3f},asetpts=PTS-STARTPTS,afade=t=in:st=0:d={safe_j_cut:.3f},volume=0.42"
+                    if safe_j_cut > 0
+                    else "volume=0.42"
+                )
+                p1_parts.append(f"[{p1_cursor}:a]{sfx_chain}[sfx_bed]")
                 p1_parts.append(
                     f"[sfx_bed][{p1_vo}:a]sidechaincompress=threshold=0.025:ratio=3.5:attack=15:release=220[sfx_duck]"
                 )
@@ -635,6 +978,19 @@ def export_master(
                 p1_mix.append("[bgm_duck]")
             else:
                 p1_mix.append(f"[{p1_cursor}:a]")
+            p1_cursor += 1
+        if amb_idx is not None:
+            amb_fade = max(0.25, safe_j_cut)
+            p1_parts.append(
+                f"[{p1_cursor}:a]atrim=0:{total_kept_dur:.3f},afade=t=in:st=0:d={amb_fade:.2f},volume=0.22[amb_bed]"
+            )
+            if p1_vo is not None:
+                p1_parts.append(
+                    f"[amb_bed][{p1_vo}:a]sidechaincompress=threshold=0.02:ratio=3.0:attack=20:release=250[amb_duck]"
+                )
+                p1_mix.append("[amb_duck]")
+            else:
+                p1_mix.append("[amb_bed]")
         if len(p1_mix) > 1:
             p1_parts.append(
                 f"{''.join(p1_mix)}amix=inputs={len(p1_mix)}:duration=longest:normalize=0,"
@@ -693,6 +1049,8 @@ def export_master(
         subprocess.run(cmd, check=True, capture_output=True, text=True)
     finally:
         concat_file.unlink(missing_ok=True)
+        if temp_ass_path is not None:
+            temp_ass_path.unlink(missing_ok=True)
     elapsed_ms = int((time.monotonic() - t0) * 1000)
 
     probed = probe_media(output_video_path)

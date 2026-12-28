@@ -25,6 +25,11 @@ from apps.api.db.models import (
     StylePackVersion,
     Theme,
 )
+from apps.api.modules.dag_engine.audio_timing import (
+    compute_audio_first_shot_timings,
+    estimate_vietnamese_narration_duration_sec,
+    snap_wan_frame_count,
+)
 from apps.api.modules.dag_engine.validator import DAGNode
 from apps.api.modules.editor_ffmpeg.assembler import (
     build_trimmed_segments,
@@ -49,6 +54,62 @@ from apps.api.modules.themes_packs.schemas import (
 DEFAULT_BASE_SEED = 420000
 _FRAMING_PROGRESSION = ["WIDE", "MEDIUM", "CLOSE_UP", "WIDE"]
 _CAMERA_PROGRESSION = ["SLOW_PAN", "DOLLY_IN", "STATIC_BREATH", "CRANE_UP"]
+
+
+def resolve_audio_first_frames(
+    node_config: dict[str, Any],
+    *,
+    shot_pos_idx: int,
+    shot_prompt: dict[str, Any],
+    audio_payload: dict[str, Any] | None,
+    fps: int,
+    default_frames: int = 81,
+) -> tuple[int, str]:
+    """Xác định số frame cho từng cảnh theo thứ tự ưu tiên Audio-First (dây in_aud -> auto_fit -> cấu hình node)."""
+    aud_frames = list((audio_payload or {}).get("perShotRecommendedFrames") or [])
+    if 0 <= shot_pos_idx < len(aud_frames):
+        try:
+            f_val = int(aud_frames[shot_pos_idx])
+            if f_val > 0:
+                return snap_wan_frame_count(f_val / max(1, fps), fps=fps), "AUDIO_INPUT"
+        except (TypeError, ValueError):
+            pass
+
+    if bool(node_config.get("audio_first_auto_fit", False)):
+        rec = shot_prompt.get("recommended_frames")
+        if rec is not None:
+            try:
+                f_val = int(rec)
+                if f_val > 0:
+                    return snap_wan_frame_count(f_val / max(1, fps), fps=fps), "AUTO_FIT"
+            except (TypeError, ValueError):
+                pass
+
+    return int(node_config.get("frames", default_frames)), "NODE_CONFIG"
+
+
+def build_audio_first_timing_fields(
+    narration_lines: list[str],
+    *,
+    measured_per_shot_sec: list[float] | None = None,
+    fps: int = 16,
+    tail_trim_sec: float = 0.3,
+) -> tuple[list[float], list[int]]:
+    """Tính danh sách thời lượng (giây) & số frame khuyến nghị (4k+1) cho từng dòng lời dẫn."""
+    per_shot_durs: list[float] = []
+    per_shot_frames: list[int] = []
+    for idx, line in enumerate(narration_lines):
+        if measured_per_shot_sec is not None and idx < len(measured_per_shot_sec):
+            eff_dur = max(3.5, round(float(measured_per_shot_sec[idx]) + 0.45 + tail_trim_sec, 2))
+            per_shot_durs.append(eff_dur)
+            per_shot_frames.append(snap_wan_frame_count(eff_dur, fps=fps))
+        else:
+            est = estimate_vietnamese_narration_duration_sec(
+                line, tail_trim_sec=tail_trim_sec, fps=fps
+            )
+            per_shot_durs.append(float(est["recommended_duration_sec"]))
+            per_shot_frames.append(int(est["recommended_frames"]))
+    return per_shot_durs, per_shot_frames
 
 
 def compute_shot_hash(payload: dict[str, Any]) -> str:
@@ -288,6 +349,7 @@ class GPUMediaBackend(Protocol):
         keyframes_payload: dict[str, Any],
         prompt_payload: dict[str, Any] | None,
         style_payload: dict[str, Any] | None,
+        audio_payload: dict[str, Any] | None = None,
         previous_clips: list[dict[str, Any]] | None = None,
     ) -> NodeExecutionOutput: ...
 
@@ -447,11 +509,12 @@ class LocalArtifactGPUBackend:
         keyframes_payload: dict[str, Any],
         prompt_payload: dict[str, Any] | None,
         style_payload: dict[str, Any] | None,
+        audio_payload: dict[str, Any] | None = None,
         previous_clips: list[dict[str, Any]] | None = None,
     ) -> NodeExecutionOutput:
         out_dir = self._ep_dir(episode_id, node.id)
         fps = int(node.config.get("fps", 16))
-        clip_dur = float(node.config.get("clip_duration_sec", 2.0))
+        default_clip_dur = float(node.config.get("clip_duration_sec", 2.0))
         width = int(node.config.get("width", 320))
         height = int(node.config.get("height", 568))
         frames = keyframes_payload.get("frames", []) or [{"shotIndex": 1}]
@@ -465,6 +528,7 @@ class LocalArtifactGPUBackend:
         clips: list[dict[str, Any]] = []
         cached_count = 0
         rendered_count = 0
+        frame_sources_used: list[str] = []
 
         for idx, kf in enumerate(frames, start=1):
             shot_idx = int(kf.get("shotIndex", idx))
@@ -476,6 +540,20 @@ class LocalArtifactGPUBackend:
                 or ""
             )
             neg_prompt = str(shot_prompt.get("compiled_negative_prompt") or "")
+            target_frames, frame_src = resolve_audio_first_frames(
+                node.config,
+                shot_pos_idx=idx - 1,
+                shot_prompt=shot_prompt,
+                audio_payload=audio_payload,
+                fps=fps,
+                default_frames=int(node.config.get("frames", 81)),
+            )
+            frame_sources_used.append(frame_src)
+            clip_dur = (
+                round(target_frames / max(1, fps), 2)
+                if frame_src != "NODE_CONFIG"
+                else default_clip_dur
+            )
             src_png = kf.get("localPath")
             shot_hash = compute_shot_hash(
                 {
@@ -486,6 +564,7 @@ class LocalArtifactGPUBackend:
                     "motion_prompt": motion_prompt,
                     "negative": neg_prompt,
                     "fps": fps,
+                    "frames": target_frames,
                     "clip_dur": clip_dur,
                     "width": width,
                     "height": height,
@@ -564,6 +643,8 @@ class LocalArtifactGPUBackend:
                     "localPath": str(mp4_path),
                     "durationSec": clip_dur,
                     "fps": fps,
+                    "framesUsed": target_frames,
+                    "frameSource": frame_src,
                     "shotHash": shot_hash,
                     "cached": False,
                     "keyframeR2KeyUsed": kf.get("r2Key"),
@@ -588,6 +669,8 @@ class LocalArtifactGPUBackend:
                 "cached_shots": cached_count,
                 "prompt_applied": bool(prompt_payload),
                 "style_applied": bool(style_payload),
+                "audio_first_applied": any(s == "AUDIO_INPUT" for s in frame_sources_used),
+                "per_shot_frames": [c.get("framesUsed") for c in clips],
             },
             gpu_cost_usd=0.0,
             duration_ms=260,
@@ -603,8 +686,17 @@ class LocalArtifactGPUBackend:
         style_payload: dict[str, Any] | None = None,
     ) -> NodeExecutionOutput:
         out_dir = self._ep_dir(episode_id, node.id)
-        total_sec = float((video_payload or {}).get("totalSec") or 6.8)
         narration_lines: list[str] = list(text_payload.get("narrationLines") or [])
+        fps = int(node.config.get("fps", 16))
+        tail_trim_sec = float(node.config.get("tail_trim_sec", 0.3))
+        per_shot_durs, per_shot_frames = build_audio_first_timing_fields(
+            narration_lines,
+            fps=fps,
+            tail_trim_sec=tail_trim_sec,
+        )
+        computed_total_sec = round(sum(per_shot_durs), 2) if per_shot_durs else 6.8
+        total_sec = float((video_payload or {}).get("totalSec") or computed_total_sec)
+        audio_first_mode = video_payload is None
         voice_id = str(
             node.config.get("voice_id")
             or (style_payload or {}).get("voiceProfile")
@@ -657,10 +749,14 @@ class LocalArtifactGPUBackend:
             "voiceId": voice_id,
             "sfxR2Keys": [sfx_r2],
             "sfxLocalPath": str(sfx_wav),
+            "sfxLicenseMode": "COMMERCIAL_SAFE",
             "bgmR2Key": None,
             "srtR2Key": None,
             "narrationLines": narration_lines,
             "durationSec": total_sec,
+            "perShotDurationsSec": per_shot_durs,
+            "perShotRecommendedFrames": per_shot_frames,
+            "audioFirstMode": audio_first_mode,
             "targetLufs": float(node.config.get("target_lufs", -14.0)),
         }
         return NodeExecutionOutput(
@@ -668,9 +764,12 @@ class LocalArtifactGPUBackend:
             preview={
                 "backend_mode": "LOCAL_FFMPEG_PLACEHOLDER",
                 "is_sample_media": True,
+                "sfx_license_mode": "COMMERCIAL_SAFE",
                 "voice_r2_key": vo_r2,
                 "voice_id": voice_id,
                 "duration_sec": total_sec,
+                "audio_first_mode": audio_first_mode,
+                "per_shot_recommended_frames": per_shot_frames,
             },
             gpu_cost_usd=0.0,
             duration_ms=110,
@@ -824,19 +923,29 @@ class DAGNodeRunners:
         )
 
         # Bảo vệ IP (Rule 01 #2): KHÔNG lộ raw r2_key của tài sản is_secret_ip ra payload preview công khai
+        # Chỉ đưa LoRA ở trạng thái 'trained' / 'validated' vào loraRefs để không nạp nhầm LoRA đang 'planned'/'training'.
+        lifecycle_rank = {"planned": 0, "training": 1, "trained": 2, "validated": 3}
+        lora_status_summary: dict[str, str] = {"image_lora": "planned", "video_lora": "planned"}
         lora_refs: list[dict[str, Any]] = []
         lut_ref: dict[str, Any] | None = None
+        sfx_ambience_refs: list[dict[str, Any]] = []
         for asset in assets:
             if asset.asset_type in ("IMAGE_LORA", "VIDEO_LORA"):
-                lora_refs.append(
-                    {
-                        "assetId": asset.id,
-                        "assetType": asset.asset_type,
-                        "nameVi": asset.name_vi,
-                        "isSecretIp": asset.is_secret_ip,
-                        "ramDiskFilename": f"{asset.id}.safetensors",
-                    }
-                )
+                st = str(asset.lifecycle_status or "planned")
+                summary_key = "image_lora" if asset.asset_type == "IMAGE_LORA" else "video_lora"
+                if lifecycle_rank.get(st, 0) > lifecycle_rank.get(lora_status_summary[summary_key], 0):
+                    lora_status_summary[summary_key] = st
+                if st in ("trained", "validated"):
+                    lora_refs.append(
+                        {
+                            "assetId": asset.id,
+                            "assetType": asset.asset_type,
+                            "nameVi": asset.name_vi,
+                            "isSecretIp": asset.is_secret_ip,
+                            "lifecycleStatus": st,
+                            "ramDiskFilename": f"{asset.id}.safetensors",
+                        }
+                    )
             elif asset.asset_type == "COLOR_LUT" and lut_ref is None:
                 lut_ref = {
                     "assetId": asset.id,
@@ -844,6 +953,15 @@ class DAGNodeRunners:
                     "localSeedPath": (asset.metadata_json or {}).get("local_seed_path"),
                     "r2Key": None if asset.is_secret_ip else asset.r2_key,
                 }
+            elif asset.asset_type == "SFX_AMBIENCE":
+                sfx_ambience_refs.append(
+                    {
+                        "assetId": asset.id,
+                        "nameVi": asset.name_vi,
+                        "localSeedPath": (asset.metadata_json or {}).get("local_seed_path"),
+                        "r2Key": None if asset.is_secret_ip else asset.r2_key,
+                    }
+                )
 
         visual_cfg = ver.visual_config_json or {}
         trigger = str(visual_cfg.get("trigger_token") or f"{pack.slug}_style")
@@ -856,7 +974,9 @@ class DAGNodeRunners:
             "trigger": trigger,
             "loraStrength": lora_strength,
             "loraRefs": lora_refs,
+            "loraStatusSummary": lora_status_summary,
             "lutRef": lut_ref,
+            "sfxAmbienceRefs": sfx_ambience_refs,
             "voiceProfile": (ver.post_preset_json or {}).get("voice_id", "default"),
             "ontologyFingerprint": ont_fingerprint,
             "ontologyCount": len(ont_rows),
@@ -867,8 +987,10 @@ class DAGNodeRunners:
                 "style_pack_vi": pack.name_vi,
                 "version_tag": ver.version_tag,
                 "lora_strength": lora_strength,
+                "lora_status_summary": lora_status_summary,
                 "ontology_count": len(ont_rows),
                 "secret_lora_count": sum(1 for a in lora_refs if a["isSecretIp"]),
+                "sfx_ambience_count": len(sfx_ambience_refs),
             },
         )
 
@@ -1058,19 +1180,47 @@ class DAGNodeRunners:
         )
 
         compiler = DataDrivenPromptCompiler(llm_adapter=self.llm_adapter)
-        compiled = compiler.compile_episode(bundle, use_llm=use_llm)
+        compiled = compiler.compile_episode(
+            bundle,
+            use_llm=use_llm,
+            series_continuity_config=series.continuity_config_json or {},
+        )
+        continuity_dict = (
+            compiled.continuity_bible.model_dump() if compiled.continuity_bible is not None else None
+        )
 
-        shots_out = [
+        raw_shots_out = [
             {**s.model_dump(), "source_node_id": node.id}
             for s in compiled.shots
         ]
-        narration_lines = [s.narration_line_vi for s in compiled.shots if s.narration_line_vi]
+        fps_hint = int(node.config.get("fps", 16))
+        tail_trim_hint = float(node.config.get("tail_trim_sec", 0.3))
+        audio_first_auto_fit = bool(node.config.get("audio_first_auto_fit", False))
+        timing_info = compute_audio_first_shot_timings(
+            raw_shots_out,
+            fps=fps_hint,
+            tail_trim_sec=tail_trim_hint,
+        )
+        shots_out: list[dict[str, Any]] = []
+        for s_dict, t_item in zip(raw_shots_out, timing_info["per_shot"]):
+            enriched = dict(s_dict)
+            enriched["word_count"] = t_item["word_count"]
+            enriched["estimated_voice_sec"] = t_item["estimated_voice_sec"]
+            enriched["recommended_duration_sec"] = t_item["recommended_duration_sec"]
+            enriched["recommended_frames"] = t_item["recommended_frames"]
+            enriched["overflow_warning_vi"] = t_item["overflow_warning_vi"]
+            if audio_first_auto_fit and t_item["is_overflow"]:
+                enriched["duration_sec"] = t_item["recommended_duration_sec"]
+            shots_out.append(enriched)
+
+        narration_lines = [str(s.get("narration_line_vi") or "") for s in shots_out if s.get("narration_line_vi")]
         out_shots_payload = {
             "title": episode.title_vi,
-            "text": "\n".join(s.compiled_image_prompt for s in compiled.shots),
+            "text": "\n".join(str(s.get("compiled_image_prompt") or "") for s in shots_out),
             "shots": shots_out,
-            "enPrompts": [s.compiled_image_prompt for s in compiled.shots],
+            "enPrompts": [str(s.get("compiled_image_prompt") or "") for s in shots_out],
             "narrationLines": narration_lines,
+            "continuityBible": continuity_dict,
         }
         out_narration_payload = {
             "title": episode.title_vi,
@@ -1087,7 +1237,15 @@ class DAGNodeRunners:
             preview={
                 "mode": compiled.mode,
                 "shot_count": len(shots_out),
-                "total_narration_words": compiled.total_narration_words,
+                "total_narration_words": timing_info["total_words"],
+                "total_recommended_sec": timing_info["total_recommended_sec"],
+                "has_narration_overflow": timing_info["has_overflow"],
+                "timing_warnings": timing_info["warnings_vi"],
+                "audio_first_auto_fit": audio_first_auto_fit,
+                "continuity_bible": continuity_dict,
+                "opening_hook_warning_vi": (
+                    continuity_dict.get("opening_hook_warning_vi") if continuity_dict else None
+                ),
             },
             llm_cost_usd=compiled.estimated_llm_cost_usd,
         )
@@ -1189,6 +1347,7 @@ class DAGNodeRunners:
             keyframes_payload=kf_payload,
             prompt_payload=inputs.get("in_prompt"),
             style_payload=inputs.get("in_style"),
+            audio_payload=inputs.get("in_aud"),
             previous_clips=prev_clips,
         )
 

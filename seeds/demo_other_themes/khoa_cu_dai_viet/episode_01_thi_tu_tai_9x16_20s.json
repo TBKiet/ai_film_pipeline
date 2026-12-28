@@ -1,0 +1,59 @@
+{
+  "episode_number": 1,
+  "title_vi": "Đêm Mưa Lều Chõng — Kỳ Thi Tú Tài (Thời Nguyễn)",
+  "aspect_ratio": "9:16",
+  "target_duration_sec": 20,
+  "dynamic_brief_values": {
+    "dynasty_period": "Nguyễn sơ (Thế kỷ 19)",
+    "exam_level": "Thi Hương — Tú Tài",
+    "exam_venue": "Trường thi Nam Định",
+    "weather_mood": "Đêm mưa đến sáng vừa tạnh"
+  },
+  "raw_script_vi": "Tập phim dọc 9:16 thời lượng 20 giây khóa duy nhất 1 chàng nho sinh thời Nguyễn (áo ngũ thân cổ đứng màu chàm cài khuy vải chéo bên phải, khăn vấn đen trùm kín tóc) xuyên suốt 4 cảnh: cận tay bút và đĩa đèn dầu lạc chao đảo trong đêm mưa, vác chõng tre đeo ống quyển lội bùn vào trường thi, lấy tay áo che quyển giấy dó khỏi nước nhỏ dột trong lều, và ngước mắt nín thở bước ra khỏi đám đông sĩ tử trên sân gạch ướt khi nghe xướng tên trước bảng danh chữ Hán.",
+  "shots": [
+    {
+      "shot_index": 1,
+      "time_window": "00-05s",
+      "duration_sec": 5.0,
+      "shot_type": "ATMOSPHERIC_CLOSE",
+      "camera_motion": "SUBTLE_PUSH_IN",
+      "scene_desc_vi": "Cận tay và bút lông chạm tờ giấy dó, đĩa đèn dầu lạc bằng đồng nhỏ ngọn lửa hở chao đảo khi mưa đêm rơi ngoài mái hiên lợp lá, hé lộ khuôn mặt căng thẳng của chàng nho sinh áo ngũ thân chàm cổ đứng cài khuy chéo bên phải và khăn vấn đen.",
+      "narration_line_vi": "Một giọt mưa làm nhòe bài thi, là phạm lỗi tì ố — mất cả mấy năm đèn sách.",
+      "sfx_cue_vi": "tiếng mưa đêm gõ mái lá, ngọn đèn dầu lạc lách tách, bút lông lướt trên giấy dó",
+      "sfx_cue_en": "night rain pattering on thatched awning, small oil lamp flame crackling, calligraphy brush touching handmade paper"
+    },
+    {
+      "shot_index": 2,
+      "time_window": "05-10s",
+      "duration_sec": 5.0,
+      "shot_type": "MEDIUM_WIDE",
+      "camera_motion": "SLOW_DOLLY_IN",
+      "scene_desc_vi": "Chính chàng nho sinh ấy, khăn vấn đen trùm kín tóc, áo ngũ thân chàm cổ đứng, vác chiếc chõng tre gấp trên vai và đeo ống quyển tre chéo ngực, bước qua bãi trường thi lầy lội giữa làn mưa nhẹ cùng các nam sĩ tử khăn vấn khác.",
+      "narration_line_vi": "Vác chõng tre, đeo ống quyển lội bùn vào trường thi Nam Định giữa sớm mưa.",
+      "sfx_cue_vi": "tiếng mưa phùn nhẹ, bước chân lội bùn, tiếng chõng tre và ống quyển chạm nhau",
+      "sfx_cue_en": "light rain drizzle, footsteps squelching in muddy exam field, bamboo cot creaking"
+    },
+    {
+      "shot_index": 3,
+      "time_window": "10-15s",
+      "duration_sec": 5.0,
+      "shot_type": "MEDIUM_CLOSE",
+      "camera_motion": "SUBTLE_HANDHELD",
+      "scene_desc_vi": "Bên trong lều chõng lợp lá thấp, nước mưa nhỏ giọt từ mái xuống; chính chàng nho sinh ấy vội giơ tay áo ngũ thân chàm rộng che chắn tờ giấy dó trên chõng tre khỏi ướt.",
+      "narration_line_vi": "Trong căn lều thấp, nước mưa rỏ xuống — chàng vội lấy tay áo che từng trang bài.",
+      "sfx_cue_vi": "tiếng nước nhỏ giọt trong lều lá, tiếng vải áo sột soạt che giấy dó, mưa rả rích ngoài lều",
+      "sfx_cue_en": "water dripping from low thatched tent roof, cloth sleeve rustling over paper, steady rain outside"
+    },
+    {
+      "shot_index": 4,
+      "time_window": "15-20s",
+      "duration_sec": 5.0,
+      "shot_type": "MEDIUM_CLOSE",
+      "camera_motion": "SLOW_PUSH_IN",
+      "scene_desc_vi": "Sáng tạnh mưa nắng dịu trên sân gạch Bát Tràng ướt tại trường thi (phía xa là bảng danh sơn son viết cột chữ Hán cổ và nhà Thập Đạo gỗ). Cận mặt chàng nho sinh ấy ngước mắt, nín thở khi nghe xướng tên, rồi bước hẳn lên phía trước tách khỏi đám đông nam sĩ tử.",
+      "narration_line_vi": "Sáng tạnh mưa, tiếng xướng danh vang sân gạch ướt — chàng ngước mắt bước lên.",
+      "sfx_cue_vi": "hai nhịp trống đại lễ trầm vang trên sân gạch ướt, tiếng xì xào đám đông sĩ tử lắng xuống",
+      "sfx_cue_en": "resonant ceremonial wooden drum hits on wet brick courtyard, morning quiet after rain"
+    }
+  ]
+}

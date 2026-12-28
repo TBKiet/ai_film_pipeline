@@ -173,8 +173,12 @@ async def test_live_backend_uploads_media_for_wan_and_runs_live_audio(tmp_path: 
     assert queued[0]["16"]["inputs"]["fps"] == 24
     assert queued[0]["18"]["inputs"]["lora_name"] == "vidlora1.safetensors"
 
-    # Audio live phải gọi vieneu_tts_v3_api.json + mmaudio_sfx_api.json
-    aud_node = DAGNode(id="a1", type="gen_audio", config={"voice_id": ""})
+    # Audio live (bật rõ sfx_mode=MMAUDIO_NONCOMMERCIAL) phải gọi vieneu_tts_v3_api.json + mmaudio_sfx_api.json
+    aud_node = DAGNode(
+        id="a1",
+        type="gen_audio",
+        config={"voice_id": "", "sfx_mode": "MMAUDIO_NONCOMMERCIAL"},
+    )
     aud_out = await backend.generate_audio(
         episode_id="ep_live",
         node=aud_node,

@@ -91,6 +91,7 @@ ffmpeg -hide_banner -f concat -safe 0 -i segments_kept.txt \
   - Đổi khung hình thông minh (`9:16 ↔ 16:9` có nền mờ hoặc crop tâm an toàn).
   - **Đốt cứng phụ đề Tiếng Việt** (font Việt chuẩn dấu, canh chuẩn trong **Vùng An Toàn TikTok/Reels**).
   - Hòa âm 3 lớp có **Sidechain Auto-Ducking** (tự giảm nhạc nền xuống `-18dB` khi có giọng đọc) và chuẩn hóa độ lớn âm thanh **-14.0 LUFS** (`loudnorm`).
+  - **Nâng cấp Đợt 2 (tùy chọn bật trên bảng Hậu Kỳ Điện Ảnh):** **J-cut âm thanh (`0.35s`)** dịch lớp SFX/ambient vào sớm mượt, **lớp nền ambient xuyên suốt toàn tập**, **Upscale Full HD `1080p` (`lanczos + unsharp`)** và **nội suy mượt `32fps` (`minterpolate`)** cho màn hình điện thoại.
 ```bash
 ffmpeg -hide_banner -f concat -safe 0 -i segments_kept.txt \
   -i vo.wav -i sfx.wav -i bgm.wav \

@@ -1,0 +1,124 @@
+{
+  "_meta": {
+    "workflow_id": "qwen_image_edit_2511_ref_v1",
+    "base_model": "qwen_image_edit_2511_fp8mixed",
+    "license": "Apache-2.0",
+    "commercial_allowed": true,
+    "ref_mechanism": "QWEN_IMAGE_EDIT_2511_CHARACTER_LOCK",
+    "placeholders": [
+      "__POSITIVE_PROMPT__",
+      "__NEGATIVE_PROMPT__",
+      "__SEED__",
+      "__WIDTH__",
+      "__HEIGHT__",
+      "__STEPS__",
+      "__CFG__",
+      "__REF_IMAGE__",
+      "__LORA_NAME__",
+      "__LORA_STRENGTH__"
+    ],
+    "defaults": {
+      "__STEPS__": 24,
+      "__CFG__": 4.0,
+      "__LORA_NAME__": "",
+      "__LORA_STRENGTH__": 0.0
+    }
+  },
+  "1": {
+    "class_type": "UNETLoader",
+    "inputs": {
+      "unet_name": "qwen_image_edit_2511_fp8mixed.safetensors",
+      "weight_dtype": "default"
+    }
+  },
+  "2": {
+    "class_type": "LoraLoaderModelOnly",
+    "inputs": {
+      "model": ["1", 0],
+      "lora_name": "__LORA_NAME__",
+      "strength_model": "__LORA_STRENGTH__"
+    }
+  },
+  "3": {
+    "class_type": "ModelSamplingAuraFlow",
+    "inputs": {
+      "model": ["2", 0],
+      "shift": 3.1
+    }
+  },
+  "4": {
+    "class_type": "CLIPLoader",
+    "inputs": {
+      "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    }
+  },
+  "5": {
+    "class_type": "VAELoader",
+    "inputs": {
+      "vae_name": "qwen_image_vae.safetensors"
+    }
+  },
+  "6": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "__REF_IMAGE__"
+    }
+  },
+  "8": {
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "inputs": {
+      "clip": ["4", 0],
+      "prompt": "__POSITIVE_PROMPT__",
+      "vae": ["5", 0],
+      "image1": ["6", 0]
+    }
+  },
+  "9": {
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "inputs": {
+      "clip": ["4", 0],
+      "prompt": "__NEGATIVE_PROMPT__",
+      "vae": ["5", 0],
+      "image1": ["6", 0]
+    }
+  },
+  "11": {
+    "class_type": "EmptySD3LatentImage",
+    "inputs": {
+      "width": "__WIDTH__",
+      "height": "__HEIGHT__",
+      "batch_size": 1
+    }
+  },
+  "12": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["3", 0],
+      "positive": ["8", 0],
+      "negative": ["9", 0],
+      "latent_image": ["11", 0],
+      "seed": "__SEED__",
+      "steps": "__STEPS__",
+      "cfg": "__CFG__",
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1.0
+    }
+  },
+  "13": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": ["12", 0],
+      "vae": ["5", 0]
+    }
+  },
+  "14": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": ["13", 0],
+      "filename_prefix": "vnfilm_keyframe_qwen_edit_2511"
+    }
+  }
+}

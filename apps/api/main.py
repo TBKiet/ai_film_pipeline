@@ -17,7 +17,7 @@ from apps.api.modules.dag_engine.live_gpu_backend import LiveStudioGPUBackend
 from apps.api.modules.dag_engine.runners import DAGNodeRunners, GPUMediaBackend
 from apps.api.modules.llm_director.adapter import LLMProviderAdapter
 from apps.api.modules.vast_ssh.orchestrator import VastGPUOrchestrator
-from apps.api.routers import editor, episodes_dag, gpu_vast, themes_packs
+from apps.api.routers import costs, editor, episodes_dag, gpu_vast, jobs, themes_packs
 from apps.api.ws_manager import EpisodeWebSocketHub
 
 
@@ -98,12 +98,27 @@ def create_app(
     app.include_router(themes_packs.router, prefix="/api/v1")
     app.include_router(episodes_dag.router, prefix="/api/v1")
     app.include_router(gpu_vast.router, prefix="/api/v1")
+    app.include_router(costs.router, prefix="/api/v1")
+    app.include_router(jobs.router, prefix="/api/v1")
     app.include_router(editor.router, prefix="/api/v1")
 
     @app.websocket("/ws/episodes/{episode_id}")
-    async def episode_websocket_endpoint(websocket: WebSocket, episode_id: str) -> None:
+    async def episode_websocket_endpoint(
+        websocket: WebSocket,
+        episode_id: str,
+        last_seq: int = 0,
+    ) -> None:
         await ws_hub.connect(episode_id, websocket)
-        await websocket.send_json({"event": "connected", "episode_id": episode_id})
+        await websocket.send_json(
+            {
+                "event": "connected",
+                "episode_id": episode_id,
+                "latest_seq": ws_hub.latest_seq(episode_id),
+            }
+        )
+        if last_seq > 0:
+            for missed in ws_hub.get_events_since(episode_id, last_seq):
+                await websocket.send_json({**missed, "replayed": True})
         try:
             while True:
                 msg = await websocket.receive_text()

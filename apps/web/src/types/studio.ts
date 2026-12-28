@@ -112,10 +112,22 @@ export interface ThemeItem {
   default_guardrails_json: string[];
 }
 
+export type LoraLifecycleStatus =
+  | "planned"
+  | "training"
+  | "trained"
+  | "validated";
+
+export interface LoraStatusSummary {
+  image_lora: LoraLifecycleStatus;
+  video_lora: LoraLifecycleStatus;
+}
+
 export interface StylePackVersionSummary {
   id: string;
   version_tag: string;
   status: "TUNING" | "GOLDEN" | "ARCHIVED";
+  lora_status_summary?: LoraStatusSummary;
 }
 
 export interface StylePackItem {
@@ -311,10 +323,52 @@ export interface LoraTrainingJobItem {
   hyperparams_json: Record<string, unknown>;
   loss_history_json: LossPoint[];
   output_asset_id: string | null;
-  output_asset: Record<string, unknown> | null;
+  output_asset: (Record<string, unknown> & {
+    id?: string;
+    r2_key?: string;
+    lifecycle_status?: LoraLifecycleStatus;
+    is_simulated?: boolean;
+  }) | null;
   cost_usd: number;
   created_at: string;
   finished_at: string | null;
+}
+
+export type CostCategory =
+  | "GPU_ACTIVE"
+  | "GPU_IDLE"
+  | "GPU_STARTUP"
+  | "GPU_RETRY"
+  | "LLM_API"
+  | "STORAGE_R2"
+  | "POST_CPU";
+
+export interface CostLedgerEntryItem {
+  id: string;
+  episode_id: string | null;
+  shot_id: string | null;
+  render_job_id: string | null;
+  gpu_instance_id: string | null;
+  node_id: string | null;
+  cost_category: CostCategory;
+  provider: string;
+  duration_sec: number;
+  amount_usd: number;
+  is_retry: boolean;
+  metadata_json: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface CostLedgerSummaryResponse {
+  episode_id: string | null;
+  marginal_cost_usd: number;
+  overhead_cost_usd: number;
+  provider_billed_total_usd: number;
+  breakdown_by_category: Record<CostCategory, number>;
+  successful_episodes_count: number;
+  cost_per_successful_episode_usd: number;
+  entry_count: number;
+  recent_entries: CostLedgerEntryItem[];
 }
 
 export interface PromoteGoldenResponse {
@@ -420,6 +474,8 @@ export interface EpisodeAssetsResponse {
 
 export interface WsStudioEvent {
   event: string;
+  seq?: number;
+  replayed?: boolean;
   episode_id?: string;
   node_id?: string;
   node_ids?: string[];
@@ -431,4 +487,71 @@ export interface WsStudioEvent {
   error_vi?: string;
   total_gpu_cost_usd?: number;
   total_llm_cost_usd?: number;
+}
+
+export interface RenderJobItem {
+  id: string;
+  job_type: string;
+  episode_id: string | null;
+  node_id: string | null;
+  phase_group: string;
+  idempotency_key: string | null;
+  worker_id: string | null;
+  status: string;
+  progress_pct: number;
+  retry_count: number;
+  max_retries: number;
+  error_category: string | null;
+  dead_letter_reason: string | null;
+  error_log: string | null;
+  created_at: string;
+}
+
+export interface RenderJobsResponse {
+  summary: {
+    queued: number;
+    running: number;
+    succeeded: number;
+    failed: number;
+    dead_letter: number;
+  };
+  total_items: number;
+  items: RenderJobItem[];
+}
+
+export interface JobRecoverResponse {
+  scanned_running_count: number;
+  requeued_count: number;
+  dead_lettered_count: number;
+  requeued_ids: string[];
+  dead_lettered_ids: string[];
+}
+
+export type QACategory =
+  | "VISUAL"
+  | "CULTURAL"
+  | "TEMPORAL"
+  | "MOTION"
+  | "AUDIO"
+  | "TECHNICAL";
+
+export type QASeverity = "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+
+export interface QAIssueItem {
+  category: QACategory;
+  severity: QASeverity;
+  confidence: number;
+  shot_index: number | null;
+  code: string;
+  description_vi: string;
+  suggested_action: string;
+}
+
+export interface EpisodeQAReport {
+  episode_id: string;
+  overall_score: number;
+  pass_recommended: boolean;
+  issues: QAIssueItem[];
+  by_category_counts: Record<QACategory, number>;
+  summary_vi: string;
 }

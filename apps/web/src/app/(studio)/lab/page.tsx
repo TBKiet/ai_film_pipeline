@@ -48,6 +48,7 @@ export default function TuningLabPage() {
           themeName,
           versionTag: ver.version_tag,
           status: ver.status,
+          loraStatusSummary: ver.lora_status_summary,
           isLockedIp: pack.is_locked_ip,
         }));
       }),
@@ -240,11 +241,15 @@ export default function TuningLabPage() {
             />
           )}
 
-          {activeSubTab === "lora" && (
+          {activeSubTab === "lora" && currentVersion && (
             <LoraTrainingPanel
+              packId={currentVersion.packId}
               versionId={selectedVerId}
+              loraStatusSummary={currentVersion.loraStatusSummary}
               jobs={loraJobs}
-              onReload={reloadLabData}
+              onReload={async () => {
+                await Promise.all([reloadLabData(), bootstrapStudio()]);
+              }}
               onError={(msg) => setError(msg)}
             />
           )}

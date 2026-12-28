@@ -11,6 +11,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.db.models import GPUInstance
+from apps.api.modules.comfy_client.client import ComfyHeadlessClient
+from apps.api.modules.vast_ssh.gpu_memory import GPUMemoryManager
 from apps.api.modules.vast_ssh.vast_client import DailyBudgetExceededError
 from apps.api.routers.themes_packs import get_db
 
@@ -142,3 +144,35 @@ async def trigger_auto_idle_check(
     orchestrator = request.app.state.gpu_orchestrator
     stopped_ids = await orchestrator.enforce_auto_idle_stop(session)
     return {"auto_stopped_instance_ids": stopped_ids, "count": len(stopped_ids)}
+
+
+@router.get("/vram")
+async def get_gpu_vram_telemetry(local_port: int = 18188) -> dict[str, Any]:
+    """Đo mức sử dụng VRAM trực tiếp từ ComfyUI qua SSH Tunnel cục bộ."""
+    try:
+        mgr = GPUMemoryManager(ComfyHeadlessClient(local_port=local_port))
+        snap = mgr.snapshot()
+        return {"connected": True, "snapshot": snap.model_dump()}
+    except Exception as exc:
+        return {
+            "connected": False,
+            "snapshot": None,
+            "detail_vi": f"Chưa kết nối được ComfyUI tại 127.0.0.1:{local_port}: {exc}",
+        }
+
+
+@router.post("/vram/free")
+async def free_gpu_vram(
+    local_port: int = 18188,
+    min_free_gb: float = 18.0,
+) -> dict[str, Any]:
+    """Kiểm tra dung lượng VRAM và chủ động giải phóng model/cache khi thiếu bộ nhớ."""
+    mgr = GPUMemoryManager(ComfyHeadlessClient(local_port=local_port))
+    try:
+        return {"connected": True, **mgr.ensure_capacity(min_free_gb=min_free_gb)}
+    except Exception as exc:
+        return {
+            "connected": False,
+            "capacity_ok": False,
+            "detail_vi": f"Chưa kết nối được ComfyUI tại 127.0.0.1:{local_port}: {exc}",
+        }

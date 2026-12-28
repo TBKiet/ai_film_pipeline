@@ -230,7 +230,7 @@ class VastAPIClient:
         self,
         offer_id: int,
         *,
-        image: str = "pytorch/pytorch:2.8.0-cuda12.8-cudnn9-runtime",
+        image: str = "baokiet/vnfilm-a100-comfy:v1",
         disk_gb: int = 250,
         onstart_cmd: str = "",
     ) -> dict[str, Any]:
@@ -259,6 +259,15 @@ class VastAPIClient:
             f"{self.BASE_URL}/asks/{offer_id}/",
             headers=self._headers(),
             json=payload,
+        )
+        resp.raise_for_status()
+        return resp.json()
+
+    def start_instance(self, instance_id: int) -> dict[str, Any]:
+        resp = self._client.put(
+            f"{self.BASE_URL}/instances/{instance_id}/",
+            headers=self._headers(),
+            json={"state": "running"},
         )
         resp.raise_for_status()
         return resp.json()

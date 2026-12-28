@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import os
 from collections import deque
 from collections.abc import Awaitable, Callable
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any
 
@@ -14,6 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.db.models import (
+    CostLedgerEntry,
     EditProject,
     Episode,
     ExportRecord,
@@ -27,6 +29,7 @@ from apps.api.db.models import (
     Theme,
 )
 from apps.api.modules.dag_engine.catalog import NODE_CATALOG, PHASE_ORDER, PhaseGroup
+from apps.api.modules.dag_engine.job_queue import classify_error
 from apps.api.modules.dag_engine.runners import (
     DAGNodeRunners,
     NodeExecutionOutput,
@@ -676,14 +679,20 @@ class DAGDataflowExecutor:
                 continue
 
             phase = NODE_CATALOG[node.type].phase_group
+            now_utc = datetime.now(timezone.utc)
+            idem_key = f"{episode.id}:{nid}:{current_hash[:24]}"
             job = RenderJob(
                 job_type=f"DAG_{node.type.upper()}",
                 episode_id=episode.id,
                 node_id=nid,
                 phase_group=phase,
+                idempotency_key=idem_key,
+                worker_id=f"api-worker-{os.getpid()}",
+                heartbeat_at=now_utc,
+                lease_expires_at=now_utc + timedelta(seconds=120),
                 progress_pct=10,
                 status="RUNNING",
-                started_at=datetime.now(timezone.utc),
+                started_at=now_utc,
             )
             session.add(job)
             await session.flush()
@@ -713,12 +722,21 @@ class DAGDataflowExecutor:
                 )
             except Exception as exc:
                 err_msg = f"Lỗi khi chạy khối '{node.label_vi or node.id}': {exc}"
-                job.status = "FAILED"
+                err_cat, _retryable = classify_error(exc)
+                job.retry_count = int(job.retry_count or 0) + 1
+                job.error_category = err_cat
                 job.error_log = err_msg
+                job.lease_expires_at = None
+                if job.retry_count >= int(job.max_retries or 3):
+                    job.status = "DEAD_LETTER"
+                    job.dead_letter_reason = err_msg
+                else:
+                    job.status = "FAILED"
                 job.finished_at = datetime.now(timezone.utc)
                 err_entry: dict[str, Any] = {
                     "status": "ERROR",
                     "error_vi": err_msg,
+                    "error_category": err_cat,
                     "updated_at": datetime.now(timezone.utc).isoformat(),
                 }
                 if isinstance(exc, PartialNodeExecutionError) and exc.partial_outputs:
@@ -738,17 +756,49 @@ class DAGDataflowExecutor:
                     continue
                 raise
 
+            is_retry_run = (nid in force_node_ids) or (
+                existing is not None and existing.get("status") in ("ERROR", "STALE", "DONE")
+            )
+
             job.status = "SUCCEEDED"
             job.progress_pct = 100
+            job.lease_expires_at = None
+            job.heartbeat_at = datetime.now(timezone.utc)
             job.finished_at = datetime.now(timezone.utc)
 
             if exec_out.gpu_cost_usd > 0:
                 episode.total_gpu_cost_usd = Decimal(str(episode.total_gpu_cost_usd or 0)) + Decimal(
                     f"{exec_out.gpu_cost_usd:.4f}"
                 )
+                session.add(
+                    CostLedgerEntry(
+                        episode_id=episode.id,
+                        render_job_id=job.id,
+                        node_id=nid,
+                        cost_category="GPU_RETRY" if is_retry_run else "GPU_ACTIVE",
+                        provider="VAST_AI",
+                        duration_sec=Decimal(f"{max(0.0, exec_out.duration_ms / 1000.0):.2f}"),
+                        amount_usd=Decimal(f"{exec_out.gpu_cost_usd:.5f}"),
+                        is_retry=is_retry_run,
+                        metadata_json={"node_type": node.type, "phase_group": phase},
+                    )
+                )
             if exec_out.llm_cost_usd > 0:
                 episode.total_llm_cost_usd = Decimal(str(episode.total_llm_cost_usd or 0)) + Decimal(
                     f"{exec_out.llm_cost_usd:.4f}"
+                )
+                session.add(
+                    CostLedgerEntry(
+                        episode_id=episode.id,
+                        render_job_id=job.id,
+                        node_id=nid,
+                        cost_category="LLM_API",
+                        provider="LLM_API",
+                        duration_sec=Decimal(f"{max(0.0, exec_out.duration_ms / 1000.0):.2f}"),
+                        amount_usd=Decimal(f"{exec_out.llm_cost_usd:.5f}"),
+                        is_retry=is_retry_run,
+                        metadata_json={"node_type": node.type, "phase_group": phase},
+                    )
                 )
 
             node_outputs[nid] = {

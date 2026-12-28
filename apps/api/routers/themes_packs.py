@@ -55,6 +55,8 @@ def serialize_asset_safe(asset: StylePackAsset) -> dict[str, Any]:
         "sha256_hash": asset.sha256_hash,
         "file_size_bytes": asset.file_size_bytes,
         "is_secret_ip": asset.is_secret_ip,
+        "lifecycle_status": asset.lifecycle_status or "planned",
+        "is_simulated": bool((asset.metadata_json or {}).get("simulated", False)),
     }
 
 
@@ -102,8 +104,14 @@ class AssetUploadRequest(BaseModel):
     r2_key: str
     tags_json: list[str] = Field(default_factory=list)
     is_secret_ip: bool = False
+    lifecycle_status: Literal["planned", "training", "trained", "validated"] | None = None
     content_base64: str | None = None
     metadata_json: dict[str, Any] = Field(default_factory=dict)
+
+
+class AssetLifecyclePatchRequest(BaseModel):
+    lifecycle_status: Literal["planned", "training", "trained", "validated"]
+    validation_note_vi: str = ""
 
 
 class OntologyCreateRequest(BaseModel):
@@ -178,6 +186,7 @@ async def list_style_packs(session: AsyncSession = Depends(get_db)) -> list[dict
     packs = list(
         (await session.execute(select(StylePack).order_by(StylePack.created_at.asc()))).scalars()
     )
+    lifecycle_rank = {"planned": 0, "training": 1, "trained": 2, "validated": 3}
     result: list[dict[str, Any]] = []
     for p in packs:
         versions = list(
@@ -187,6 +196,39 @@ async def list_style_packs(session: AsyncSession = Depends(get_db)) -> list[dict
                 )
             ).scalars()
         )
+        ver_ids = [v.id for v in versions]
+        lora_assets_by_ver: dict[str, list[StylePackAsset]] = {}
+        if ver_ids:
+            lora_rows = list(
+                (
+                    await session.execute(
+                        select(StylePackAsset).where(
+                            StylePackAsset.style_pack_version_id.in_(ver_ids),
+                            StylePackAsset.asset_type.in_(("IMAGE_LORA", "VIDEO_LORA")),
+                        )
+                    )
+                ).scalars()
+            )
+            for la in lora_rows:
+                lora_assets_by_ver.setdefault(la.style_pack_version_id, []).append(la)
+
+        serialized_versions: list[dict[str, Any]] = []
+        for v in versions:
+            summary = {"image_lora": "planned", "video_lora": "planned"}
+            for la in lora_assets_by_ver.get(v.id, []):
+                st = str(la.lifecycle_status or "planned")
+                key = "image_lora" if la.asset_type == "IMAGE_LORA" else "video_lora"
+                if lifecycle_rank.get(st, 0) > lifecycle_rank.get(summary[key], 0):
+                    summary[key] = st
+            serialized_versions.append(
+                {
+                    "id": v.id,
+                    "version_tag": v.version_tag,
+                    "status": v.status,
+                    "lora_status_summary": summary,
+                }
+            )
+
         result.append(
             {
                 "id": p.id,
@@ -196,10 +238,7 @@ async def list_style_packs(session: AsyncSession = Depends(get_db)) -> list[dict
                 "description_vi": p.description_vi,
                 "active_golden_version_id": p.active_golden_version_id,
                 "is_locked_ip": p.is_locked_ip,
-                "versions": [
-                    {"id": v.id, "version_tag": v.version_tag, "status": v.status}
-                    for v in versions
-                ],
+                "versions": serialized_versions,
             }
         )
     return result
@@ -317,6 +356,11 @@ async def create_style_pack_asset(
                 meta["aes256_gcm_encrypted"] = True
                 meta["encrypted_size_bytes"] = len(encrypted)
 
+    if req.asset_type in ("IMAGE_LORA", "VIDEO_LORA"):
+        resolved_lifecycle = req.lifecycle_status or ("trained" if req.content_base64 else "planned")
+    else:
+        resolved_lifecycle = req.lifecycle_status or "validated"
+
     asset = StylePackAsset(
         style_pack_version_id=ver_id,
         asset_type=req.asset_type,
@@ -327,8 +371,46 @@ async def create_style_pack_asset(
         file_size_bytes=size_bytes,
         metadata_json=meta,
         is_secret_ip=force_secret,
+        lifecycle_status=resolved_lifecycle,
     )
     session.add(asset)
+    await session.commit()
+    await session.refresh(asset)
+    return serialize_asset_safe(asset)
+
+
+@router.patch("/style-packs/{pack_id}/versions/{ver_id}/assets/{asset_id}/lifecycle")
+async def update_style_pack_asset_lifecycle(
+    pack_id: str,
+    ver_id: str,
+    asset_id: str,
+    req: AssetLifecyclePatchRequest,
+    session: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    asset = (
+        await session.execute(
+            select(StylePackAsset)
+            .join(StylePackVersion, StylePackAsset.style_pack_version_id == StylePackVersion.id)
+            .where(
+                StylePackAsset.id == asset_id,
+                StylePackAsset.style_pack_version_id == ver_id,
+                StylePackVersion.style_pack_id == pack_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if asset is None:
+        raise HTTPException(status_code=404, detail="Không tìm thấy tài sản trong Gói Phong Cách.")
+
+    meta = dict(asset.metadata_json or {})
+    if req.lifecycle_status == "validated" and meta.get("simulated") is True:
+        raise HTTPException(
+            status_code=400,
+            detail="Không thể đánh dấu 'validated' cho checkpoint mô phỏng. Cần checkpoint huấn luyện thật.",
+        )
+    asset.lifecycle_status = req.lifecycle_status
+    if req.validation_note_vi.strip():
+        meta["validation_note_vi"] = req.validation_note_vi.strip()
+        asset.metadata_json = meta
     await session.commit()
     await session.refresh(asset)
     return serialize_asset_safe(asset)
@@ -683,6 +765,7 @@ async def create_lora_job(
             name_vi=f"{req.target_type} {ver.version_tag} (mô phỏng)",
             r2_key=f"loras/secret_vault/{pack.slug}/{ver.version_tag}_{req.target_type.lower()}.safetensors.enc",
             is_secret_ip=True,
+            lifecycle_status="trained",
             metadata_json={"simulated": True, "rank": req.rank, "steps": req.steps},
         )
         session.add(output_asset)

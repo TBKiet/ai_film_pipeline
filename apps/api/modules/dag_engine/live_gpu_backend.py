@@ -12,6 +12,7 @@ from typing import Any
 from apps.api.config import REPO_ROOT, Settings
 from apps.api.modules.comfy_client.client import ComfyHeadlessClient
 from apps.api.modules.comfy_client.workflow_loader import build_workflow_payload
+from apps.api.modules.dag_engine.job_queue import classify_error
 from apps.api.modules.dag_engine.runners import (
     DEFAULT_BASE_SEED,
     LocalArtifactGPUBackend,
@@ -19,12 +20,33 @@ from apps.api.modules.dag_engine.runners import (
     PartialNodeExecutionError,
     _match_prompt_for_shot,
     _match_ref_for_shot,
+    build_audio_first_timing_fields,
     compute_shot_hash,
+    resolve_audio_first_frames,
     resolve_lora_from_style,
 )
 from apps.api.modules.dag_engine.validator import DAGNode
 from apps.api.modules.editor_ffmpeg.assembler import probe_media
 from apps.api.modules.themes_packs.r2_storage import R2StorageClient
+from apps.api.modules.vast_ssh.gpu_memory import GPUMemoryManager
+
+
+def _run_comfy_prompt_with_oom_retry(
+    comfy: ComfyHeadlessClient,
+    rendered_payload: dict[str, Any],
+    workflow_name: str,
+) -> tuple[dict[str, Any], bool]:
+    """Chạy ComfyUI prompt và tự động giải phóng VRAM + thử lại đúng 1 lần nếu gặp OOM."""
+    try:
+        pid = comfy.queue_prompt(rendered_payload)
+        return comfy.wait_for_outputs(pid), False
+    except Exception as exc:
+        if classify_error(exc)[0] != "OOM":
+            raise
+        if hasattr(comfy, "free_memory"):
+            GPUMemoryManager(comfy).handle_oom_recovery(workflow_name, failed_error=str(exc))
+        pid = comfy.queue_prompt(rendered_payload)
+        return comfy.wait_for_outputs(pid), True
 
 DEFAULT_REAL_MEDIA_DIR = REPO_ROOT / ".scratch" / "sprint-0" / "cloud_run"
 WORKFLOWS_DIR = REPO_ROOT / "workers" / "vast-a100-comfy" / "workflows"
@@ -75,6 +97,153 @@ def _assemble_per_slot_audio_ffmpeg(
     ]
     subprocess.run(cmd, check=True, capture_output=True, text=True)
     return probe_media(output_wav).duration_sec
+
+
+def extract_ref_color_lighting_descriptor(image_path: Path) -> str:
+    """Trích xuất mô tả ánh sáng & bảng màu chủ đạo EN từ ảnh Ref qua FFmpeg 8x8 RGB (0 thư viện ngoài)."""
+    if not image_path.is_file():
+        return ""
+    proc = subprocess.run(
+        [
+            "ffmpeg",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-i",
+            str(image_path),
+            "-vf",
+            "scale=8:8:flags=area",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "rgb24",
+            "-",
+        ],
+        capture_output=True,
+    )
+    raw = proc.stdout or b""
+    if proc.returncode != 0 or len(raw) < 3:
+        return ""
+    pixels = [raw[i : i + 3] for i in range(0, len(raw) - (len(raw) % 3), 3)]
+    n = len(pixels)
+    avg_r = sum(p[0] for p in pixels) / n
+    avg_g = sum(p[1] for p in pixels) / n
+    avg_b = sum(p[2] for p in pixels) / n
+    luma = 0.2126 * avg_r + 0.7152 * avg_g + 0.0722 * avg_b
+    max_c = max(avg_r, avg_g, avg_b)
+    min_c = min(avg_r, avg_g, avg_b)
+    sat = (max_c - min_c) / max(1.0, max_c)
+
+    if sat < 0.08:
+        return (
+            "full-color vivid natural 35mm cinema film colorization, rich authentic earthly hues, "
+            "vibrant natural sky and warm lighting, never monochrome or sepia"
+        )
+
+    if luma < 85:
+        key_desc = "low-key moody lighting"
+    elif luma < 170:
+        key_desc = "balanced mid-key natural lighting"
+    else:
+        key_desc = "bright high-key daylight"
+
+    if avg_r - avg_b > 18:
+        temp_desc = "warm amber-earth color temperature"
+    elif avg_b - avg_r > 18:
+        temp_desc = "cool misty slate-blue color temperature"
+    else:
+        temp_desc = "neutral documentary color temperature"
+
+    sat_desc = "muted filmic saturation" if sat < 0.30 else "rich natural saturation"
+    hex_color = f"#{int(round(avg_r)):02x}{int(round(avg_g)):02x}{int(round(avg_b)):02x}"
+    return (
+        f"color and lighting anchor matching reference tone ({hex_color}): "
+        f"{key_desc}, {temp_desc}, {sat_desc}"
+    )
+
+
+def _build_commercial_safe_sfx_wav(
+    output_wav: Path,
+    total_duration_sec: float,
+    *,
+    style_payload: dict[str, Any] | None = None,
+    r2_client: R2StorageClient | None = None,
+    r2_bucket_vault: str = "",
+    sample_rate: int = 48000,
+) -> tuple[bool, str]:
+    """Tạo lớp SFX/ambient sạch bản quyền thương mại từ asset SFX_AMBIENCE hoặc FFmpeg."""
+    output_wav.parent.mkdir(parents=True, exist_ok=True)
+    dur = max(0.5, round(float(total_duration_sec), 2))
+    refs = list((style_payload or {}).get("sfxAmbienceRefs") or [])
+    src_path: Path | None = None
+    for ref in refs:
+        local_seed = str(ref.get("localSeedPath") or "").strip()
+        if local_seed and Path(local_seed).is_file():
+            src_path = Path(local_seed)
+            break
+        r2_key = str(ref.get("r2Key") or "").strip()
+        if r2_key and r2_client is not None and r2_bucket_vault:
+            dl_dest = output_wav.parent / f"ambience_{Path(r2_key).name}"
+            try:
+                r2_client.download_file(r2_bucket_vault, r2_key, dl_dest)
+                if dl_dest.is_file():
+                    src_path = dl_dest
+                    break
+            except Exception:
+                continue
+
+    if src_path is not None:
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-stream_loop",
+                "-1",
+                "-i",
+                str(src_path),
+                "-t",
+                f"{dur:.2f}",
+                "-ar",
+                str(sample_rate),
+                "-ac",
+                "2",
+                "-c:a",
+                "pcm_s16le",
+                str(output_wav),
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        return output_wav.is_file(), f"SFX_AMBIENCE ({src_path.name})"
+
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            f"anoisesrc=color=pink:sample_rate={sample_rate}:duration={dur:.2f}:amplitude=0.06",
+            "-af",
+            "highpass=f=80,lowpass=f=900,volume=0.03",
+            "-ac",
+            "2",
+            "-c:a",
+            "pcm_s16le",
+            str(output_wav),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return output_wav.is_file(), "FFmpeg soft ambient bed (commercial-safe)"
 
 
 class LiveStudioGPUBackend:
@@ -185,32 +354,141 @@ class LiveStudioGPUBackend:
         # 1. Chạy live trên Vast.ai A100 ComfyUI qua SSH Tunnel
         comfy = self._try_live_comfy_client()
         if comfy is not None:
+            raw_ref_mode = str(node.config.get("ref_mode") or "AUTO").upper()
+            if raw_ref_mode == "AUTO":
+                effective_ref_mode = "IMG2IMG_LAYOUT" if len(shots) == 1 else "STYLE_COLOR_ANCHOR"
+            else:
+                effective_ref_mode = raw_ref_mode
             frames: list[dict[str, Any]] = []
             total_cost = 0.0
             cached_count = 0
+            ref_color_anchors: list[str] = []
+
+            # Nếu bật khóa nhân vật (CHARACTER_LOCK / QWEN_IMAGE_EDIT_2511 / QWEN_IMAGE_EDIT):
+            # Dùng chung 1 ảnh nhân vật chuẩn cho TẤT CẢ các cảnh (hoặc tự sinh ảnh nhân vật chuẩn trước nếu chưa có).
+            is_char_lock_mode = effective_ref_mode in (
+                "CHARACTER_LOCK",
+                "QWEN_IMAGE_EDIT",
+                "QWEN_IMAGE_EDIT_2511",
+            )
+            master_char_local_path: Path | None = None
+            master_char_remote_name = ""
+            master_char_r2_key = ""
+            if is_char_lock_mode:
+                cfg_char_path = str(node.config.get("character_ref_path") or "").strip()
+                if cfg_char_path and Path(cfg_char_path).is_file():
+                    master_char_local_path = Path(cfg_char_path)
+                    master_char_r2_key = cfg_char_path
+                else:
+                    first_ref = _match_ref_for_shot(ref_payload, 1)
+                    if first_ref:
+                        cand_local = str(first_ref.get("localPath") or "")
+                        cand_r2 = str(first_ref.get("r2Key") or "")
+                        if cand_local and Path(cand_local).is_file():
+                            master_char_local_path = Path(cand_local)
+                            master_char_r2_key = cand_r2 or cand_local
+                        elif cand_r2 and Path(cand_r2).is_file():
+                            master_char_local_path = Path(cand_r2)
+                            master_char_r2_key = cand_r2
+                        elif cand_r2 and self._r2 is not None:
+                            ext = Path(cand_r2).suffix or ".png"
+                            dl_path = out_dir / f"character_master_ref{ext}"
+                            try:
+                                self._r2.download_file(self.settings.r2_bucket_vault, cand_r2, dl_path)
+                                if dl_path.is_file():
+                                    master_char_local_path = dl_path
+                                    master_char_r2_key = cand_r2
+                            except Exception:
+                                master_char_local_path = None
+
+                # Nếu chưa có ảnh nhân vật chuẩn nhưng có character_ref_prompt -> tự sinh ảnh nhân vật chuẩn trước
+                char_prompt = str(node.config.get("character_ref_prompt") or "").strip()
+                if master_char_local_path is None and char_prompt:
+                    char_neg = str(node.config.get("character_ref_negative") or "")
+                    char_seed = int(node.config.get("character_ref_seed", base_seed))
+                    char_payload, _ = build_workflow_payload(
+                        "qwen_image_keyframe_api.json",
+                        {
+                            "__POSITIVE_PROMPT__": char_prompt,
+                            "__NEGATIVE_PROMPT__": char_neg,
+                            "__WIDTH__": width,
+                            "__HEIGHT__": height,
+                            "__STEPS__": steps,
+                            "__DENOISE__": 1.0,
+                            "__SEED__": char_seed,
+                            "__LORA_NAME__": lora_name,
+                            "__LORA_STRENGTH__": lora_strength,
+                            "__REF_IMAGE__": "",
+                        },
+                        workflows_dir=WORKFLOWS_DIR,
+                    )
+                    waited_char, _ = _run_comfy_prompt_with_oom_retry(
+                        comfy, char_payload, "qwen_image_keyframe_api.json"
+                    )
+                    total_cost += float(waited_char.get("gpu_cost_usd", 0.0))
+                    char_png = out_dir / "character_master_ref.png"
+                    for node_out in waited_char.get("outputs", {}).values():
+                        images = node_out.get("images") or []
+                        if images:
+                            img_meta = images[0]
+                            char_png.write_bytes(
+                                comfy.download_output_file(
+                                    img_meta["filename"],
+                                    img_meta.get("subfolder", ""),
+                                    img_meta.get("type", "output"),
+                                )
+                            )
+                            master_char_local_path = char_png
+                            master_char_r2_key = f"episodes/{episode_id}/keyframes/{node.id}/character_master_ref.png"
+                            self._maybe_upload_r2(master_char_r2_key, char_png)
+                            break
+
+                if master_char_local_path is not None and master_char_local_path.is_file():
+                    master_char_remote_name = comfy.upload_image(master_char_local_path)
+
             for idx, shot in enumerate(shots, start=1):
                 shot_idx = int(shot.get("shot_index", idx))
                 seed = base_seed + shot_idx
                 pos_prompt = str(shot.get("compiled_image_prompt") or shot.get("scene_desc_vi") or "")
                 neg_prompt = str(shot.get("compiled_negative_prompt") or "")
                 ref_frame = _match_ref_for_shot(ref_payload, shot_idx)
-                ref_r2 = str(ref_frame.get("r2Key") or "") if ref_frame else ""
+                ref_r2 = master_char_r2_key if is_char_lock_mode else (str(ref_frame.get("r2Key") or "") if ref_frame else "")
                 ref_local_str = str(ref_frame.get("localPath") or "") if ref_frame else ""
+                ref_local_path: Path | None = master_char_local_path if is_char_lock_mode else None
+                if not is_char_lock_mode:
+                    if ref_local_str and Path(ref_local_str).is_file():
+                        ref_local_path = Path(ref_local_str)
+                    elif ref_r2 and Path(ref_r2).is_file():
+                        ref_local_path = Path(ref_r2)
+                    elif ref_r2 and self._r2 is not None:
+                        ext = Path(ref_r2).suffix or ".png"
+                        dl_path = out_dir / f"ref_shot_{shot_idx:02d}{ext}"
+                        try:
+                            self._r2.download_file(self.settings.r2_bucket_vault, ref_r2, dl_path)
+                            if dl_path.is_file():
+                                ref_local_path = dl_path
+                        except Exception:
+                            ref_local_path = None
+
                 remote_ref_name = ""
-                if ref_local_str and Path(ref_local_str).is_file():
-                    remote_ref_name = comfy.upload_image(Path(ref_local_str))
-                elif ref_r2 and Path(ref_r2).is_file():
-                    remote_ref_name = comfy.upload_image(Path(ref_r2))
-                elif ref_r2 and self._r2 is not None:
-                    ext = Path(ref_r2).suffix or ".png"
-                    dl_path = out_dir / f"ref_shot_{shot_idx:02d}{ext}"
-                    try:
-                        self._r2.download_file(self.settings.r2_bucket_vault, ref_r2, dl_path)
-                        if dl_path.is_file():
-                            remote_ref_name = comfy.upload_image(dl_path)
-                    except Exception:
-                        remote_ref_name = ""
-                denoise_val = float(node.config.get("ref_denoise", 0.75)) if remote_ref_name else 1.0
+                ref_color_anchor_en = ""
+                workflow_name = "qwen_image_keyframe_api.json"
+                if effective_ref_mode == "STYLE_COLOR_ANCHOR" and ref_local_path is not None:
+                    ref_color_anchor_en = extract_ref_color_lighting_descriptor(ref_local_path)
+                    if ref_color_anchor_en:
+                        pos_prompt = f"{pos_prompt}, {ref_color_anchor_en}" if pos_prompt else ref_color_anchor_en
+                        ref_color_anchors.append(ref_color_anchor_en)
+                    denoise_val = 1.0
+                elif is_char_lock_mode and master_char_remote_name:
+                    remote_ref_name = master_char_remote_name
+                    workflow_name = "qwen_image_edit_ref_api.json"
+                    denoise_val = 1.0
+                else:
+                    if ref_local_path is not None:
+                        remote_ref_name = comfy.upload_image(ref_local_path)
+                    raw_den = float(node.config.get("ref_denoise", 0.75))
+                    denoise_val = min(0.85, raw_den) if remote_ref_name else 1.0
+
                 shot_hash = compute_shot_hash(
                     {
                         "shot_index": shot_idx,
@@ -222,8 +500,10 @@ class LiveStudioGPUBackend:
                         "seed": seed,
                         "lora_name": lora_name,
                         "lora_strength": lora_strength,
+                        "ref_mode": effective_ref_mode,
                         "ref_r2_key": ref_r2,
                         "remote_ref_name": remote_ref_name,
+                        "ref_color_anchor_en": ref_color_anchor_en,
                         "denoise": denoise_val,
                     }
                 )
@@ -237,7 +517,7 @@ class LiveStudioGPUBackend:
                     continue
 
                 rendered, _meta = build_workflow_payload(
-                    "qwen_image_keyframe_api.json",
+                    workflow_name,
                     {
                         "__POSITIVE_PROMPT__": pos_prompt,
                         "__NEGATIVE_PROMPT__": neg_prompt,
@@ -254,8 +534,9 @@ class LiveStudioGPUBackend:
                 )
                 png_path = out_dir / f"shot_{shot_idx:02d}.png"
                 try:
-                    pid = comfy.queue_prompt(rendered)
-                    waited = comfy.wait_for_outputs(pid)
+                    waited, _oom_retried = _run_comfy_prompt_with_oom_retry(
+                        comfy, rendered, workflow_name
+                    )
                     total_cost += float(waited.get("gpu_cost_usd", 0.0))
                     for node_out in waited.get("outputs", {}).values():
                         images = node_out.get("images") or []
@@ -291,6 +572,8 @@ class LiveStudioGPUBackend:
                         "loraName": lora_name,
                         "loraStrength": lora_strength,
                         "refR2Key": ref_r2 or None,
+                        "refModeEffective": effective_ref_mode,
+                        "refColorAnchorEn": ref_color_anchor_en or None,
                     }
                 )
             elapsed_ms = int((time.monotonic() - t0) * 1000)
@@ -304,6 +587,8 @@ class LiveStudioGPUBackend:
                     "lora_name": lora_name,
                     "lora_strength": lora_strength,
                     "ref_count": len(ref_keys),
+                    "ref_mode_effective": effective_ref_mode,
+                    "ref_color_anchor_en": ref_color_anchors[0] if ref_color_anchors else "",
                     "r2_uploaded": all(f.get("r2Uploaded", True) for f in frames),
                     "r2_keys": [f["r2Key"] for f in frames],
                 },
@@ -377,13 +662,14 @@ class LiveStudioGPUBackend:
         keyframes_payload: dict[str, Any],
         prompt_payload: dict[str, Any] | None,
         style_payload: dict[str, Any] | None,
+        audio_payload: dict[str, Any] | None = None,
         previous_clips: list[dict[str, Any]] | None = None,
     ) -> NodeExecutionOutput:
         t0 = time.monotonic()
         frames = keyframes_payload.get("frames", []) or [{"shotIndex": 1}]
         out_dir = self._ep_dir(episode_id, node.id)
         fps = int(node.config.get("fps", 16))
-        num_frames = int(node.config.get("frames", 81))
+        default_frames = int(node.config.get("frames", 81))
         width = int(node.config.get("width", 480))
         height = int(node.config.get("height", 832))
         base_seed = int(node.config.get("base_seed", DEFAULT_BASE_SEED))
@@ -397,9 +683,36 @@ class LiveStudioGPUBackend:
         # 1. Thử chạy live trên Vast.ai A100 ComfyUI (Wan 2.2 I2V)
         comfy = self._try_live_comfy_client()
         if comfy is not None:
+            sampler_preset = str(node.config.get("sampler_preset") or "FAST_4STEP").upper()
+            if sampler_preset == "QUALITY_25STEP":
+                wan_steps = int(node.config.get("steps", 25))
+                high_end_step = int(node.config.get("high_end_step", 12))
+                high_noise_cfg = float(node.config.get("high_noise_cfg", 3.5))
+                low_noise_cfg = float(node.config.get("low_noise_cfg", 3.5))
+                lightx2v_strength = float(node.config.get("lightx2v_strength", 0.0))
+            elif sampler_preset == "QUALITY_NEGATIVE_GUARD":
+                wan_steps = int(node.config.get("steps", 8))
+                high_end_step = int(node.config.get("high_end_step", 4))
+                high_noise_cfg = float(node.config.get("high_noise_cfg", 3.5))
+                low_noise_cfg = float(node.config.get("low_noise_cfg", 1.0))
+                lightx2v_strength = float(node.config.get("lightx2v_strength", 0.0))
+            elif sampler_preset == "LIGHTX2V_6STEP":
+                wan_steps = int(node.config.get("steps", 6))
+                high_end_step = int(node.config.get("high_end_step", 3))
+                high_noise_cfg = float(node.config.get("high_noise_cfg", 1.0))
+                low_noise_cfg = float(node.config.get("low_noise_cfg", 1.0))
+                lightx2v_strength = float(node.config.get("lightx2v_strength", 1.0))
+            else:
+                wan_steps = int(node.config.get("steps", 4))
+                high_end_step = int(node.config.get("high_end_step", 2))
+                high_noise_cfg = float(node.config.get("high_noise_cfg", 1.0))
+                low_noise_cfg = float(node.config.get("low_noise_cfg", 1.0))
+                lightx2v_strength = float(node.config.get("lightx2v_strength", 1.0))
+
             clips: list[dict[str, Any]] = []
             total_cost = 0.0
             cached_count = 0
+            frame_sources_used: list[str] = []
             for idx, kf in enumerate(frames, start=1):
                 shot_idx = int(kf.get("shotIndex", idx))
                 shot_prompt = _match_prompt_for_shot(prompt_payload, shot_idx)
@@ -410,6 +723,15 @@ class LiveStudioGPUBackend:
                     or ""
                 )
                 neg_prompt = str(shot_prompt.get("compiled_negative_prompt") or "")
+                num_frames, frame_src = resolve_audio_first_frames(
+                    node.config,
+                    shot_pos_idx=idx - 1,
+                    shot_prompt=shot_prompt,
+                    audio_payload=audio_payload,
+                    fps=fps,
+                    default_frames=default_frames,
+                )
+                frame_sources_used.append(frame_src)
                 input_img_local = str(kf.get("localPath") or "")
                 input_img_remote = ""
                 if input_img_local and Path(input_img_local).is_file():
@@ -429,6 +751,11 @@ class LiveStudioGPUBackend:
                         "height": height,
                         "lora_name": lora_name,
                         "lora_strength": lora_strength,
+                        "sampler_preset": sampler_preset,
+                        "steps": wan_steps,
+                        "high_noise_cfg": high_noise_cfg,
+                        "low_noise_cfg": low_noise_cfg,
+                        "lightx2v_strength": lightx2v_strength,
                     }
                 )
                 cached = prev_by_key.get((shot_idx, shot_hash))
@@ -450,6 +777,11 @@ class LiveStudioGPUBackend:
                         "__HEIGHT__": height,
                         "__FRAMES__": num_frames,
                         "__FPS__": fps,
+                        "__STEPS__": wan_steps,
+                        "__HIGH_END_STEP__": high_end_step,
+                        "__HIGH_NOISE_CFG__": high_noise_cfg,
+                        "__LOW_NOISE_CFG__": low_noise_cfg,
+                        "__LIGHTX2V_STRENGTH__": lightx2v_strength,
                         "__SEED__": base_seed + shot_idx,
                         "__VIDEO_LORA_NAME__": lora_name,
                         "__VIDEO_LORA_STRENGTH__": lora_strength,
@@ -458,8 +790,9 @@ class LiveStudioGPUBackend:
                 )
                 mp4_path = out_dir / f"shot_{shot_idx:02d}.mp4"
                 try:
-                    pid = comfy.queue_prompt(rendered)
-                    waited = comfy.wait_for_outputs(pid)
+                    waited, _oom_retried = _run_comfy_prompt_with_oom_retry(
+                        comfy, rendered, "wan22_a14b_i2v_api.json"
+                    )
                     total_cost += float(waited.get("gpu_cost_usd", 0.0))
                     for node_out in waited.get("outputs", {}).values():
                         videos = node_out.get("videos") or node_out.get("gifs") or []
@@ -490,6 +823,8 @@ class LiveStudioGPUBackend:
                         "localPath": str(mp4_path),
                         "durationSec": dur_sec,
                         "fps": fps,
+                        "framesUsed": num_frames,
+                        "frameSource": frame_src,
                         "shotHash": shot_hash,
                         "cached": False,
                         "keyframeR2KeyUsed": kf.get("r2Key"),
@@ -509,6 +844,11 @@ class LiveStudioGPUBackend:
                     "total_sec": total_sec,
                     "prompt_applied": bool(prompt_payload),
                     "style_applied": bool(style_payload),
+                    "sampler_preset": sampler_preset,
+                    "high_noise_cfg": high_noise_cfg,
+                    "negative_prompt_active_in_video": high_noise_cfg > 1.0,
+                    "audio_first_applied": any(s == "AUDIO_INPUT" for s in frame_sources_used),
+                    "per_shot_frames": [c.get("framesUsed") for c in clips],
                     "r2_uploaded": all(c.get("r2Uploaded", True) for c in clips),
                 },
                 gpu_cost_usd=round(total_cost, 4),
@@ -574,6 +914,7 @@ class LiveStudioGPUBackend:
             keyframes_payload=keyframes_payload,
             prompt_payload=prompt_payload,
             style_payload=style_payload,
+            audio_payload=audio_payload,
             previous_clips=previous_clips,
         )
 
@@ -589,6 +930,10 @@ class LiveStudioGPUBackend:
         t0 = time.monotonic()
         out_dir = self._ep_dir(episode_id, node.id)
         narration_lines: list[str] = list(text_payload.get("narrationLines") or [])
+        fps = int(node.config.get("fps", 16))
+        tail_trim_sec = float(node.config.get("tail_trim_sec", 0.3))
+        sfx_mode = str(node.config.get("sfx_mode") or "COMMERCIAL_SAFE").upper()
+        audio_first_mode = video_payload is None
         voice_id = str(
             node.config.get("voice_id")
             or (style_payload or {}).get("voiceProfile")
@@ -596,7 +941,7 @@ class LiveStudioGPUBackend:
         )
         base_seed = int(node.config.get("base_seed", DEFAULT_BASE_SEED))
 
-        # 1. Thử chạy live trên Vast.ai A100 ComfyUI (VieNeu-TTS v3 + MMAudio SFX)
+        # 1. Thử chạy live trên Vast.ai A100 ComfyUI (VieNeu-TTS v3 + nhánh SFX kiểm soát bản quyền)
         comfy = self._try_live_comfy_client()
         if comfy is not None:
             total_cost = 0.0
@@ -632,10 +977,11 @@ class LiveStudioGPUBackend:
             vo_r2 = f"episodes/{episode_id}/audio/{node.id}/vo_48k.wav"
             vo_uploaded = self._maybe_upload_r2(vo_r2, vo_wav)
 
-            # Chạy MMAudio SFX theo TỪNG clip video local rồi ghép lại bằng _assemble_per_slot_audio_ffmpeg
             sfx_wav = out_dir / "sfx_48k.wav"
             sfx_r2: str | None = None
             sfx_uploaded = False
+            sfx_source_label = "COMMERCIAL_SAFE"
+            sfx_noncommercial_warning_vi: str | None = None
             clips_meta = list((video_payload or {}).get("clips") or [])
             local_clips: list[tuple[int, Path, float]] = []
             for clip_idx, c in enumerate(clips_meta, start=1):
@@ -645,11 +991,26 @@ class LiveStudioGPUBackend:
                     c_dur = float(c.get("durationSec") or probe_media(c_path).duration_sec)
                     local_clips.append((clip_idx, c_path, max(0.5, round(c_dur, 2))))
 
-            if local_clips:
+            per_shot_durs, per_shot_frames = build_audio_first_timing_fields(
+                narration_lines,
+                fps=fps,
+                tail_trim_sec=tail_trim_sec,
+            )
+            dur_sec = (
+                round(probe_media(vo_wav).duration_sec, 3)
+                if vo_wav.is_file()
+                else round(float((video_payload or {}).get("totalSec") or sum(per_shot_durs) or 5.0), 3)
+            )
+
+            if sfx_mode == "MMAUDIO_NONCOMMERCIAL" and local_clips:
                 sfx_prompt = str(
                     node.config.get("sfx_prompt")
                     or "ambient cinema soundscape matching visual scene"
                 )
+                sfx_noncommercial_warning_vi = (
+                    "Đang dùng MMAudio (weights CC-BY-NC-4.0, CHỈ thử nghiệm phi thương mại)."
+                )
+                sfx_source_label = "MMAudio (CC-BY-NC-4.0, non-commercial)"
                 sfx_clip_files: list[Path] = []
                 slot_durations: list[float] = []
                 for clip_idx, c_path, c_dur in local_clips:
@@ -663,6 +1024,7 @@ class LiveStudioGPUBackend:
                             "__SEED__": base_seed + clip_idx,
                         },
                         workflows_dir=WORKFLOWS_DIR,
+                        allow_noncommercial=True,
                     )
                     sfx_pid = comfy.queue_prompt(sfx_payload)
                     sfx_waited = comfy.wait_for_outputs(sfx_pid)
@@ -693,17 +1055,44 @@ class LiveStudioGPUBackend:
                         lead_delay_ms=0,
                         sample_rate=48000,
                     )
+            else:
+                sfx_mode = "COMMERCIAL_SAFE"
+                target_sfx_dur = (
+                    sum(c_dur for _, _, c_dur in local_clips)
+                    if local_clips
+                    else max(dur_sec, sum(per_shot_durs) if per_shot_durs else 5.0)
+                )
+                ok_sfx, sfx_source_label = _build_commercial_safe_sfx_wav(
+                    sfx_wav,
+                    target_sfx_dur,
+                    style_payload=style_payload,
+                    r2_client=self._r2,
+                    r2_bucket_vault=self.settings.r2_bucket_vault,
+                    sample_rate=48000,
+                )
+                if not ok_sfx:
+                    sfx_source_label = "none"
 
-                if sfx_wav.is_file():
-                    sfx_r2 = f"episodes/{episode_id}/audio/{node.id}/sfx_48k.wav"
-                    sfx_uploaded = self._maybe_upload_r2(sfx_r2, sfx_wav)
+            if sfx_wav.is_file():
+                sfx_r2 = f"episodes/{episode_id}/audio/{node.id}/sfx_48k.wav"
+                sfx_uploaded = self._maybe_upload_r2(sfx_r2, sfx_wav)
 
-            dur_sec = (
-                round(probe_media(vo_wav).duration_sec, 3)
-                if vo_wav.is_file()
-                else round(float((video_payload or {}).get("totalSec") or 5.0), 3)
-            )
             elapsed_ms = int((time.monotonic() - t0) * 1000)
+            preview_obj: dict[str, Any] = {
+                "backend_mode": "LIVE_VAST_A100",
+                "is_sample_media": False,
+                "source_voice": f"VieNeu-TTS v3 Turbo + {sfx_source_label}",
+                "sfx_license_mode": sfx_mode,
+                "voice_r2_key": vo_r2,
+                "voice_id": voice_id,
+                "sfx_r2_key": sfx_r2,
+                "duration_sec": dur_sec,
+                "audio_first_mode": audio_first_mode,
+                "per_shot_recommended_frames": per_shot_frames,
+                "r2_uploaded": vo_uploaded and (sfx_uploaded or not sfx_r2),
+            }
+            if sfx_noncommercial_warning_vi:
+                preview_obj["sfx_noncommercial_warning_vi"] = sfx_noncommercial_warning_vi
             return NodeExecutionOutput(
                 outputs={
                     "out_aud": {
@@ -712,23 +1101,18 @@ class LiveStudioGPUBackend:
                         "voiceId": voice_id,
                         "sfxR2Keys": [sfx_r2] if sfx_r2 else [],
                         "sfxLocalPath": str(sfx_wav) if sfx_r2 else None,
+                        "sfxLicenseMode": sfx_mode,
                         "bgmR2Key": None,
                         "srtR2Key": None,
                         "narrationLines": narration_lines,
                         "durationSec": dur_sec,
+                        "perShotDurationsSec": per_shot_durs,
+                        "perShotRecommendedFrames": per_shot_frames,
+                        "audioFirstMode": audio_first_mode,
                         "targetLufs": float(node.config.get("target_lufs", -14.0)),
                     }
                 },
-                preview={
-                    "backend_mode": "LIVE_VAST_A100",
-                    "is_sample_media": False,
-                    "source_voice": "VieNeu-TTS v3 Turbo + MMAudio (A100 live)",
-                    "voice_r2_key": vo_r2,
-                    "voice_id": voice_id,
-                    "sfx_r2_key": sfx_r2,
-                    "duration_sec": dur_sec,
-                    "r2_uploaded": vo_uploaded and (sfx_uploaded or not sfx_r2),
-                },
+                preview=preview_obj,
                 gpu_cost_usd=round(total_cost, 4),
                 duration_ms=elapsed_ms,
             )
@@ -736,15 +1120,21 @@ class LiveStudioGPUBackend:
         vo_files, sfx_files = self._has_real_audio()
 
         if vo_files:
+            measured_vo_durs = [probe_media(f).duration_sec for f in vo_files]
+            per_shot_durs, per_shot_frames = build_audio_first_timing_fields(
+                narration_lines if len(narration_lines) == len(vo_files) else [f"line_{i}" for i in range(len(vo_files))],
+                measured_per_shot_sec=measured_vo_durs,
+                fps=fps,
+                tail_trim_sec=tail_trim_sec,
+            )
             clips_meta = list((video_payload or {}).get("clips") or [])
-            tail_trim = float(node.config.get("tail_trim_sec", 0.3))
             if clips_meta:
                 slot_durations = [
-                    max(1.0, round(float(c.get("durationSec", 5.0)) - tail_trim, 3))
+                    max(1.0, round(float(c.get("durationSec", 5.0)) - tail_trim_sec, 3))
                     for c in clips_meta
                 ]
             else:
-                slot_durations = [max(4.5, probe_media(f).duration_sec) for f in vo_files]
+                slot_durations = [max(4.5, d) for d in measured_vo_durs]
 
             vo_wav = out_dir / "vo_48k.wav"
             vo_dur = _assemble_per_slot_audio_ffmpeg(
@@ -756,10 +1146,22 @@ class LiveStudioGPUBackend:
             sfx_wav = out_dir / "sfx_48k.wav"
             sfx_r2: str | None = None
             sfx_uploaded = False
-            if sfx_files:
+            effective_sfx_mode = "COMMERCIAL_SAFE"
+            if sfx_mode == "MMAUDIO_NONCOMMERCIAL" and sfx_files:
+                effective_sfx_mode = "MMAUDIO_NONCOMMERCIAL"
                 _assemble_per_slot_audio_ffmpeg(
                     sfx_files, slot_durations, sfx_wav, lead_delay_ms=0, sample_rate=48000
                 )
+            else:
+                _build_commercial_safe_sfx_wav(
+                    sfx_wav,
+                    sum(slot_durations),
+                    style_payload=style_payload,
+                    r2_client=self._r2,
+                    r2_bucket_vault=self.settings.r2_bucket_vault,
+                    sample_rate=48000,
+                )
+            if sfx_wav.is_file():
                 sfx_r2 = f"episodes/{episode_id}/audio/{node.id}/sfx_48k.wav"
                 sfx_uploaded = self._maybe_upload_r2(sfx_r2, sfx_wav)
 
@@ -771,11 +1173,15 @@ class LiveStudioGPUBackend:
                         "voiceLocalPath": str(vo_wav),
                         "voiceId": voice_id,
                         "sfxR2Keys": [sfx_r2] if sfx_r2 else [],
-                        "sfxLocalPath": str(sfx_wav) if sfx_files else None,
+                        "sfxLocalPath": str(sfx_wav) if sfx_r2 else None,
+                        "sfxLicenseMode": effective_sfx_mode,
                         "bgmR2Key": None,
                         "srtR2Key": None,
                         "narrationLines": narration_lines,
                         "durationSec": round(vo_dur, 3),
+                        "perShotDurationsSec": per_shot_durs,
+                        "perShotRecommendedFrames": per_shot_frames,
+                        "audioFirstMode": audio_first_mode,
                         "targetLufs": float(node.config.get("target_lufs", -14.0)),
                     }
                 },
@@ -784,11 +1190,14 @@ class LiveStudioGPUBackend:
                     "is_sample_media": True,
                     "source_voice": "Âm thanh mẫu có sẵn (không tổng hợp mới)",
                     "warning_vi": "Đang dùng âm thanh mẫu có sẵn (chưa kết nối A100 live).",
+                    "sfx_license_mode": effective_sfx_mode,
                     "voice_r2_key": vo_r2,
                     "voice_id": voice_id,
                     "sfx_r2_key": sfx_r2,
                     "duration_sec": round(vo_dur, 3),
-                    "r2_uploaded": vo_uploaded and (sfx_uploaded or not sfx_files),
+                    "audio_first_mode": audio_first_mode,
+                    "per_shot_recommended_frames": per_shot_frames,
+                    "r2_uploaded": vo_uploaded and (sfx_uploaded or not sfx_r2),
                 },
                 gpu_cost_usd=0.0,
                 duration_ms=elapsed_ms,

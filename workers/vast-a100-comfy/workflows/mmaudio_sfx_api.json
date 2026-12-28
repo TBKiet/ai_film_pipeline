@@ -2,8 +2,10 @@
   "_meta": {
     "workflow_id": "mmaudio_sfx_sync_v1",
     "base_model": "mmaudio_large_44k_v2",
-    "license": "MIT",
-    "commercial_allowed": true,
+    "license": "MIT (code) / CC-BY-NC-4.0 (weights)",
+    "code_license": "MIT",
+    "weights_license": "CC-BY-NC-4.0",
+    "commercial_allowed": false,
     "placeholders": ["__INPUT_VIDEO__", "__SFX_PROMPT__", "__DURATION_SEC__", "__SEED__"]
   },
   "1": {

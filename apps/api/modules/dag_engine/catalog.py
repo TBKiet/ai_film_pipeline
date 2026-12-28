@@ -205,6 +205,12 @@ NODE_CATALOG: dict[NodeType, NodeCatalogItem] = {
                 label_vi="Gói Phong Cách",
                 required=False,
             ),
+            PortSpec(
+                handle="in_aud",
+                port_type="audio",
+                label_vi="Giọng đọc (Audio-First)",
+                required=False,
+            ),
         ],
         outputs=[
             PortSpec(handle="out_vid", port_type="video", label_vi="Video Clip AI"),

@@ -106,8 +106,12 @@ async def test_live_backend_downloads_r2_ref_and_runs_per_clip_mmaudio(tmp_path:
     assert queued[0]["12"]["inputs"]["image"] == "uploaded_r2_ref.png"
     assert queued[0]["9"]["inputs"]["latent_image"] == ["13", 0]
 
-    # 2. MMAudio live chạy cho TỪNG clip (2.0s + 3.0s) rồi ghép thành sfx_48k.wav ~5.0s
-    aud_node = DAGNode(id="aud1", type="gen_audio", config={"voice_id": ""})
+    # 2. MMAudio live (chế độ thử nghiệm phi thương mại) chạy cho TỪNG clip (2.0s + 3.0s) rồi ghép thành sfx_48k.wav ~5.0s
+    aud_node = DAGNode(
+        id="aud1",
+        type="gen_audio",
+        config={"voice_id": "", "sfx_mode": "MMAUDIO_NONCOMMERCIAL"},
+    )
     aud_out = await backend.generate_audio(
         episode_id="ep_r2",
         node=aud_node,

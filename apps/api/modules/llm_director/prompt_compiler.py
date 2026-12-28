@@ -8,6 +8,7 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from apps.api.modules.llm_director.adapter import LLMProviderAdapter
+from apps.api.modules.llm_director.continuity import ContinuityBible, build_continuity_bible
 from apps.api.modules.themes_packs.schemas import LoadedStylePackBundle, PromptOntologyEntry
 
 
@@ -36,6 +37,7 @@ class CompiledEpisodeResult(BaseModel):
     mode: str
     total_narration_words: int
     estimated_llm_cost_usd: float = 0.0
+    continuity_bible: ContinuityBible | None = None
     shots: list[CompiledShotPrompt]
 
 
@@ -144,14 +146,53 @@ class DataDrivenPromptCompiler:
         return compiled_shots
 
     def compile_episode(
-        self, bundle: LoadedStylePackBundle, *, use_llm: bool = True
+        self,
+        bundle: LoadedStylePackBundle,
+        *,
+        use_llm: bool = True,
+        series_continuity_config: dict[str, Any] | None = None,
     ) -> CompiledEpisodeResult:
-        """Biên dịch trọn tập phim 15–20s. Khi use_llm=False dùng hoàn toàn Ontology tất định."""
+        """Biên dịch trọn tập phim 15–20s kèm Continuity Bible nhất quán xuyên tập."""
+        continuity_bible, continuity_cost = build_continuity_bible(
+            bundle,
+            series_continuity_config=series_continuity_config,
+            llm_adapter=self._llm if use_llm else None,
+            use_llm=use_llm,
+        )
         base_shots = self._compile_deterministic(bundle)
+        trans_by_from = {t.from_shot_index: t for t in continuity_bible.shot_transitions}
+        for shot in base_shots:
+            continuity_bits: list[str] = []
+            if (
+                continuity_bible.lighting_and_palette_en
+                and continuity_bible.lighting_and_palette_en.lower()
+                not in shot.compiled_image_prompt.lower()
+            ):
+                continuity_bits.append(continuity_bible.lighting_and_palette_en)
+            if (
+                continuity_bible.central_motif_en
+                and continuity_bible.central_motif_en.lower()
+                not in shot.compiled_image_prompt.lower()
+                and any(
+                    w.get("shot_index") == shot.shot_index and w.get("motif_present")
+                    for w in continuity_bible.world_state_progression
+                )
+            ):
+                continuity_bits.append(f"recurring motif: {continuity_bible.central_motif_en}")
+            if continuity_bits:
+                shot.compiled_image_prompt = ", ".join(
+                    _dedupe_terms(shot.compiled_image_prompt.split(",") + continuity_bits)
+                )
+            tr = trans_by_from.get(shot.shot_index)
+            if tr is not None:
+                shot.compiled_video_prompt = (
+                    f"{shot.compiled_video_prompt}, transition hint: {tr.transition_type.lower().replace('_', ' ')}"
+                )
+
         total_words = sum(
             len(s.narration_line_vi.split()) for s in bundle.episode.shots
         )
-        llm_cost = 0.0
+        llm_cost = continuity_cost
         mode = "ONTOLOGY_OFFLINE"
 
         if use_llm:
@@ -167,10 +208,12 @@ class DataDrivenPromptCompiler:
                 "trigger_token": bundle.style_pack.trigger_token,
                 "max_character_focus_pct": bundle.style_pack.max_character_focus_pct,
                 "dynamic_brief_values": bundle.episode.dynamic_brief_values,
+                "continuity_bible": continuity_bible.model_dump(),
                 "shots_draft": [s.model_dump() for s in base_shots],
                 "instruction": (
                     "Refine compiled_image_prompt and compiled_video_prompt in vivid cinematic English. "
-                    "MUST keep trigger_token at start of image prompt, keep all negative terms, and keep time_window tags. "
+                    "MUST keep trigger_token at start of image prompt, keep continuity lighting/motif, "
+                    "keep all negative terms, and keep time_window tags. "
                     'Return JSON: {"shots": [{"shot_index": 1, "compiled_image_prompt": "...", "compiled_video_prompt": "...", "compiled_negative_prompt": "..."}]}'
                 ),
             }
@@ -179,7 +222,7 @@ class DataDrivenPromptCompiler:
                 system_prompt=system_prompt,
                 json_mode=True,
             )
-            llm_cost = llm_res.estimated_cost_usd
+            llm_cost += llm_res.estimated_cost_usd
             refined = json.loads(llm_res.text).get("shots", [])
             refined_map = {int(item["shot_index"]): item for item in refined if "shot_index" in item}
             for shot in base_shots:
@@ -208,6 +251,7 @@ class DataDrivenPromptCompiler:
             aspect_ratio=bundle.episode.aspect_ratio,
             mode=mode,
             total_narration_words=total_words,
-            estimated_llm_cost_usd=llm_cost,
+            estimated_llm_cost_usd=round(llm_cost, 6),
+            continuity_bible=continuity_bible,
             shots=base_shots,
         )

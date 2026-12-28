@@ -1,0 +1,162 @@
+[
+  {
+    "category": "PROP",
+    "vi_keyword": "lều chõng tre",
+    "en_visual_expansion": "small low woven split-bamboo examination tent (leu chong) with a sloping roof of bamboo matting and dried palm-leaf thatch, open front, a low folding bamboo cot inside, pitched directly on damp earthen ground",
+    "negative_terms": "canvas tent, A-frame cloth tent, modern camping tent, military tent, plastic tarp, terracotta tiled roof on tent, metal folding chair",
+    "priority": 100,
+    "is_active": true
+  },
+  {
+    "category": "PROP",
+    "vi_keyword": "bút lông giấy dó",
+    "en_visual_expansion": "traditional Vietnamese bamboo calligraphy brush dipped in glistening charcoal ink over textured handmade do paper beside a carved dark stone inkstone",
+    "negative_terms": "ballpoint pen, fountain pen, modern notebook, printed book, Latin text",
+    "priority": 98,
+    "is_active": true
+  },
+  {
+    "category": "LIGHTING",
+    "vi_keyword": "đèn dầu đêm trường thi",
+    "en_visual_expansion": "tiny open ceramic saucer oil lamp with a cotton wick casting a fragile warm amber flame glow across damp bamboo weaves and ink-stained hands at night",
+    "negative_terms": "glass chimney kerosene lamp, hurricane lantern, LED lamp, electric bulb, flashlight, neon glow",
+    "priority": 95,
+    "is_active": true
+  },
+  {
+    "category": "ARCHITECTURE",
+    "vi_keyword": "trường thi Nam Định",
+    "en_visual_expansion": "vast historic 19th-century Northern Vietnamese Nam Dinh imperial examination ground on flat damp earth divided into orderly examination wards by long woven bamboo fences under misty dawn light",
+    "negative_terms": "Chinese Forbidden City courtyard, modern stadium, concrete wall",
+    "priority": 95,
+    "is_active": true
+  },
+  {
+    "category": "ARCHITECTURE",
+    "vi_keyword": "chòi canh gỗ trường thi",
+    "en_visual_expansion": "tall plain four-legged wooden examination watchtower on straight timber stilts with a ladder and a single simple thatched hip roof rising above rows of bamboo tents on the open flat plain",
+    "negative_terms": "multi-tiered pagoda tower, Chinese curved upturned roof ornaments, tower growing out of a tree trunk, roots, steel guard tower, concrete tower, castle turret",
+    "priority": 90,
+    "is_active": true
+  },
+  {
+    "category": "ARCHITECTURE",
+    "vi_keyword": "nhà Thập Đạo",
+    "en_visual_expansion": "traditional Northern Vietnamese wooden examiner pavilion (Nha Thap Dao) with dark timber columns and moss-dusted terracotta tiled roof overlooking the examination avenue",
+    "negative_terms": "golden glazed Qing palace roof, red lacquer Chinese gate, skyscraper",
+    "priority": 90,
+    "is_active": true
+  },
+  {
+    "category": "ARCHITECTURE",
+    "vi_keyword": "sân gạch Bát Tràng",
+    "en_visual_expansion": "ancient Northern Vietnamese ceremonial courtyard paved with weathered dark red-brown Bat Trang clay bricks touched by light moss and golden afternoon sunbeams",
+    "negative_terms": "polished marble mall floor, asphalt road, modern concrete tiles",
+    "priority": 92,
+    "is_active": true
+  },
+  {
+    "category": "COSTUME",
+    "vi_keyword": "áo giao lĩnh nho sinh",
+    "en_visual_expansion": "authentic Vietnamese scholar wearing muted indigo or earthy brown traditional cross-collar ao giao linh robe with black cloth headband wrapping neat topknot hair",
+    "negative_terms": "Manchu queue shaved forehead braid, Qing mandarin hat, Japanese kimono, Korean hanbok",
+    "priority": 100,
+    "is_active": false
+  },
+  {
+    "category": "COSTUME",
+    "vi_keyword": "mũ áo tân khoa",
+    "en_visual_expansion": "newly titled Vietnamese laureate (tan khoa) wearing traditional Dai Viet dark-crimson and muted-gold embroidered ao vien linh ceremonial robe with official rank badge and winged black phoc dau cap",
+    "negative_terms": "Qing dynasty peacock feather hat, Manchu braid, modern graduation gown, western suit, sneakers, white rubber soles, glossy cheap satin costume",
+    "priority": 98,
+    "is_active": true
+  },
+  {
+    "category": "PROP",
+    "vi_keyword": "trống khai trường",
+    "en_visual_expansion": "large traditional Vietnamese ceremonial wooden barrel drum painted deep weathered red resting on a carved timber stand beside drifting incense smoke",
+    "negative_terms": "modern drum kit, metal marching drum",
+    "priority": 90,
+    "is_active": true
+  },
+  {
+    "category": "PROP",
+    "vi_keyword": "bảng vàng xướng danh",
+    "en_visual_expansion": "tall weathered vermilion red-lacquered wooden honor board (bang danh) with gilded border, covered with neat vertical columns of traditional classical Han characters brushed in black ink, mounted on a dark timber frame at the examination pavilion",
+    "negative_terms": "blank black board, chalkboard, TV screen, digital LED screen, readable Latin text, English letters, logo, red seal stamp, modern printed banner",
+    "priority": 92,
+    "is_active": true
+  },
+  {
+    "category": "WEATHER",
+    "vi_keyword": "mưa đêm bãi thi",
+    "en_visual_expansion": "steady night rain streaking past thatched bamboo eaves into misty puddles across a darkened Northern Vietnamese examination field",
+    "negative_terms": "harsh tropical beach sunlight, snowstorm, neon cyberpunk rain",
+    "priority": 88,
+    "is_active": true
+  },
+  {
+    "category": "NEGATIVE_GUARDRAIL",
+    "vi_keyword": "cam_lai_nha_thanh",
+    "en_visual_expansion": "",
+    "negative_terms": "Manchu queue shaved forehead braid, Qing dynasty hairstyle, Qing conical hat with red tassel, Chinese Forbidden City golden glazed roof, red Chinese lanterns, Chinese neon hanzi signs, modern Chinese street shop signs",
+    "priority": 100,
+    "is_active": true
+  },
+  {
+    "category": "NEGATIVE_GUARDRAIL",
+    "vi_keyword": "cam_hien_dai_va_anime",
+    "en_visual_expansion": "",
+    "negative_terms": "wuxia flying fantasy costume, anime, manga, glossy CGI render, modern eyeglasses, smartphone, wristwatch, modern concrete, electric wires",
+    "priority": 100,
+    "is_active": true
+  },
+  {
+    "category": "NEGATIVE_GUARDRAIL",
+    "vi_keyword": "cam_den_trang_sepia",
+    "en_visual_expansion": "",
+    "negative_terms": "black and white, monochrome, grayscale, sepia tone, desaturated vintage archival photograph, faded daguerreotype, old photo border, photo frame",
+    "priority": 100,
+    "is_active": true
+  },
+  {
+    "category": "NEGATIVE_GUARDRAIL",
+    "vi_keyword": "cam_sai_van_hoa_khoa_cu_v2",
+    "en_visual_expansion": "",
+    "negative_terms": "palm trees, coconut trees, tropical lake, tropical lagoon, rolled sleeping mat on back, ponytail, long hanging braid, conical hat on scholar, giant phoenix embroidery on back, bird wings on hat, feathers on cap, unreadable gibberish text, calligraphy logo, seal stamp, watermark, stilt house, lake behind tent, reeds and water, blank black board, sneakers",
+    "priority": 100,
+    "is_active": true
+  },
+  {
+    "category": "COSTUME",
+    "vi_keyword": "áo ngũ thân nho sinh",
+    "en_visual_expansion": "young Vietnamese Nguyen-dynasty scholar wearing a knee-length deep indigo cotton five-panel ao ngu than robe with a low narrow standing collar and small cloth knot buttons running diagonally from the collar to the right armpit, long narrow sleeves, loose dark trousers, and a neatly wrapped black crepe khan van turban that fully covers his hair",
+    "negative_terms": "cross-collar wrap robe, hanfu, kimono, wide flowing wuxia sleeves, visible hair bun, topknot, hanging headband tails, ponytail, braid, conical hat",
+    "priority": 100,
+    "is_active": true
+  },
+  {
+    "category": "PROP",
+    "vi_keyword": "đòn gánh lều chõng",
+    "en_visual_expansion": "bamboo shoulder pole carried on one shoulder with a folded split-bamboo cot (chong tre) tied on the front end and a rolled woven bamboo tent panel plus a small wooden writing case and bamboo exam-paper tube tied on the back end",
+    "negative_terms": "empty baskets, firewood bundle, rolled sleeping mat carried on back, backpack, suitcase",
+    "priority": 96,
+    "is_active": true
+  },
+  {
+    "category": "PROP",
+    "vi_keyword": "đèn đĩa dầu lạc",
+    "en_visual_expansion": "tiny open glazed ceramic saucer oil lamp burning peanut oil with a single cotton wick and a small fragile amber flame",
+    "negative_terms": "glass chimney kerosene lamp, hurricane lantern, metal lantern, candle in glass jar",
+    "priority": 95,
+    "is_active": true
+  },
+  {
+    "category": "LANDSCAPE",
+    "vi_keyword": "biển sĩ tử trường thi",
+    "en_visual_expansion": "dense irregular crowd of hundreds of Vietnamese scholars of varied ages in indigo, brown and faded grey ao ngu than robes with black khan van turbans, some holding paper umbrellas, carrying shoulder poles and bamboo tubes, moving naturally and unevenly",
+    "negative_terms": "military formation, identical uniforms, perfectly straight lines, cloned faces",
+    "priority": 90,
+    "is_active": true
+  }
+]

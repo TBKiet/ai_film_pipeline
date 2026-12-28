@@ -13,11 +13,21 @@
       "__INPUT_IMAGE__",
       "__FRAMES__",
       "__FPS__",
+      "__STEPS__",
+      "__HIGH_END_STEP__",
+      "__HIGH_NOISE_CFG__",
+      "__LOW_NOISE_CFG__",
+      "__LIGHTX2V_STRENGTH__",
       "__VIDEO_LORA_NAME__",
       "__VIDEO_LORA_STRENGTH__"
     ],
     "defaults": {
       "__FPS__": 16,
+      "__STEPS__": 4,
+      "__HIGH_END_STEP__": 2,
+      "__HIGH_NOISE_CFG__": 1.0,
+      "__LOW_NOISE_CFG__": 1.0,
+      "__LIGHTX2V_STRENGTH__": 1.0,
       "__VIDEO_LORA_NAME__": "",
       "__VIDEO_LORA_STRENGTH__": 0.0
     }
@@ -34,7 +44,7 @@
     "inputs": {
       "model": ["1", 0],
       "lora_name": "wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors",
-      "strength_model": 1.0
+      "strength_model": "__LIGHTX2V_STRENGTH__"
     }
   },
   "3": {
@@ -56,7 +66,7 @@
     "inputs": {
       "model": ["4", 0],
       "lora_name": "wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors",
-      "strength_model": 1.0
+      "strength_model": "__LIGHTX2V_STRENGTH__"
     }
   },
   "6": {
@@ -119,15 +129,15 @@
       "model": ["3", 0],
       "add_noise": "enable",
       "noise_seed": "__SEED__",
-      "steps": 4,
-      "cfg": 1.0,
+      "steps": "__STEPS__",
+      "cfg": "__HIGH_NOISE_CFG__",
       "sampler_name": "euler",
       "scheduler": "simple",
       "positive": ["12", 0],
       "negative": ["12", 1],
       "latent_image": ["12", 2],
       "start_at_step": 0,
-      "end_at_step": 2,
+      "end_at_step": "__HIGH_END_STEP__",
       "return_with_leftover_noise": "enable"
     }
   },
@@ -137,15 +147,15 @@
       "model": ["6", 0],
       "add_noise": "disable",
       "noise_seed": 0,
-      "steps": 4,
-      "cfg": 1.0,
+      "steps": "__STEPS__",
+      "cfg": "__LOW_NOISE_CFG__",
       "sampler_name": "euler",
       "scheduler": "simple",
       "positive": ["12", 0],
       "negative": ["12", 1],
       "latent_image": ["13", 0],
-      "start_at_step": 2,
-      "end_at_step": 4,
+      "start_at_step": "__HIGH_END_STEP__",
+      "end_at_step": "__STEPS__",
       "return_with_leftover_noise": "disable"
     }
   },

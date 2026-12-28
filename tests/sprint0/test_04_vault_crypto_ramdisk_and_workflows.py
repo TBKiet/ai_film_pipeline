@@ -165,3 +165,16 @@ def test_all_comfy_workflows_valid_and_flux_requires_noncommercial_flag() -> Non
         allow_noncommercial=True,
     )
     assert flux_meta["commercial_allowed"] is False
+
+    # MMAudio weights là CC-BY-NC-4.0 -> phải chặn mặc định khi chưa bật allow_noncommercial=True
+    with pytest.raises(PermissionError):
+        build_workflow_payload("mmaudio_sfx_api.json", {})
+
+    _, mm_meta = build_workflow_payload(
+        "mmaudio_sfx_api.json",
+        {"__INPUT_VIDEO__": "shot.mp4", "__SFX_PROMPT__": "wind", "__DURATION_SEC__": 4.0, "__SEED__": 1},
+        allow_noncommercial=True,
+    )
+    assert mm_meta["commercial_allowed"] is False
+    assert mm_meta["code_license"] == "MIT"
+    assert mm_meta["weights_license"] == "CC-BY-NC-4.0"

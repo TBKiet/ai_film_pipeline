@@ -1,0 +1,25 @@
+{
+  "theme_id": "d002e4fe-5886-4c38-a972-025ffb6b099a",
+  "theme_slug": "lich-su-phong-kien-dai-viet",
+  "style_pack_id": "3f312ad5-dc86-4155-ba38-849ac4c831dd",
+  "style_pack_slug": "dai-viet-thi-huong-tu-tai",
+  "style_pack_version_id": "ff598299-48b9-4d35-90e7-a64429f34dbe",
+  "series_id": "b8022739-8f1d-4123-b108-d79edeb45424",
+  "episode_id": "6e45bc26-35dd-47f5-ae26-20b0213a0db3",
+  "title_vi": "Đêm Mưa Lều Chõng — Kỳ Thi Tú Tài (Đại Việt)",
+  "aspect_ratio": "9:16",
+  "refs_attached_count": 4,
+  "total_narration_words": 43,
+  "has_narration_overflow": false,
+  "opening_hook_warning_vi": null,
+  "central_motif_vi": "lều chõng tre",
+  "qa_overall_score": 3.48,
+  "qa_pass_recommended": true,
+  "qa_issue_codes": [
+    "LOW_RES_OR_LOW_FPS_OUTPUT",
+    "MISSING_KEYFRAME_RENDER",
+    "MISSING_KEYFRAME_RENDER",
+    "MISSING_KEYFRAME_RENDER",
+    "MISSING_KEYFRAME_RENDER"
+  ]
+}

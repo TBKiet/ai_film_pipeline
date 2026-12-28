@@ -70,5 +70,59 @@
     "url": "https://upload.wikimedia.org/wikipedia/commons/c/c3/C%C3%A1c_th%C3%AD_sinh_thi_%C4%91%E1%BA%ADu_%E1%BB%9F_tr%C6%B0%E1%BB%9Dng_thi_Nam_%C4%90%E1%BB%8Bnh_sau_khi_%C4%91%C6%B0%E1%BB%A3c_c%E1%BA%A5p_m%C5%A9_%C3%A1o.jpg",
     "size_bytes": 287377,
     "local_path": "seeds/demo_other_themes/khoa_cu_dai_viet/refs/08_tan_khoa_mu_ao_xung_danh.jpg"
+  },
+  {
+    "filename": "09_choi_canh_luong_ngoi_thi_1897_9x16.jpg",
+    "scene": "Độ khó & bố cục dọc 9:16 — chòi canh và luống ngồi thi",
+    "title": "Trường thi Nam Định 1897 — Chòi canh giám sát & luống ngồi thi (Firmin-André Salles)",
+    "license": "Public Domain (Wikimedia Commons)",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2e/Tonkin._Nam-Dinh%2C_concours_triennal%2C_mirador_de_surveillance_et_sillons_suivant_lesquels_s%27accroupissent_les_candidats%2C_pendant_les_compositions.jpg/1280px-Tonkin._Nam-Dinh%2C_concours_triennal%2C_mirador_de_surveillance_et_sillons_suivant_lesquels_s%27accroupissent_les_candidats%2C_pendant_les_compositions.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "size_bytes": 453518,
+    "local_path": "seeds/demo_other_themes/khoa_cu_dai_viet/refs/09_choi_canh_luong_ngoi_thi_1897_9x16.jpg"
+  },
+  {
+    "filename": "10_bien_nguoi_nghe_xuong_danh_1897.jpg",
+    "scene": "Quy mô — góc cao biển người nghe xướng danh",
+    "title": "Trường thi Nam Định 1897 — Biển người nghe xướng danh (Firmin-André Salles)",
+    "license": "Public Domain (Wikimedia Commons)",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/Tonkin._Concours_triennal_%3B_la_foule_pour_la_proclamation_des_laur%C3%A9ats.jpg/1280px-Tonkin._Concours_triennal_%3B_la_foule_pour_la_proclamation_des_laur%C3%A9ats.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "size_bytes": 212073,
+    "local_path": "seeds/demo_other_themes/khoa_cu_dai_viet/refs/10_bien_nguoi_nghe_xuong_danh_1897.jpg"
+  },
+  {
+    "filename": "11_dam_dong_truoc_nha_thap_dao_1897.jpg",
+    "scene": "Quy mô — biển nón lá trước nhà Thập Đạo",
+    "title": "Trường thi Nam Định 1897 — Đám đông trước nhà Thập Đạo & chòi canh (Firmin-André Salles)",
+    "license": "Public Domain (Wikimedia Commons)",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Tonkin._Nam-Dinh%2C_la_foule_%C3%A0_la_proclamation_des_laur%C3%A9ats_du_concours_triennal_%28au_fond%2C_pavillon_des_examinateurs%29.jpg/1280px-Tonkin._Nam-Dinh%2C_la_foule_%C3%A0_la_proclamation_des_laur%C3%A9ats_du_concours_triennal_%28au_fond%2C_pavillon_des_examinateurs%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "size_bytes": 304176,
+    "local_path": "seeds/demo_other_themes/khoa_cu_dai_viet/refs/11_dam_dong_truoc_nha_thap_dao_1897.jpg"
+  },
+  {
+    "filename": "12_ty_le_choi_dam_dong_tan_khoa_1897.jpg",
+    "scene": "Tỷ lệ chọi — nhóm ít ỏi tân khoa dưới lọng",
+    "title": "Trường thi Nam Định 1897 — Nhóm tân khoa giữa đám đông (Firmin-André Salles)",
+    "license": "Public Domain (Wikimedia Commons)",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cc/Tonkin._Nam-Dinh%2C_concours_triennal%2C_la_foule_assistant_au_d%C3%A9fil%C3%A9_des_laur%C3%A9ats.jpg/1280px-Tonkin._Nam-Dinh%2C_concours_triennal%2C_la_foule_assistant_au_d%C3%A9fil%C3%A9_des_laur%C3%A9ats.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "size_bytes": 269710,
+    "local_path": "seeds/demo_other_themes/khoa_cu_dai_viet/refs/12_ty_le_choi_dam_dong_tan_khoa_1897.jpg"
+  },
+  {
+    "filename": "13_nhom_nho_nguoi_do_sau_xuong_danh_1897.jpg",
+    "scene": "Độ khó — hàng nhỏ người đỗ ngồi chờ dưới lán",
+    "title": "Trường thi Nam Định 1897 — Số ít thí sinh trúng tuyển chờ xướng danh (Firmin-André Salles)",
+    "license": "Public Domain (Wikimedia Commons)",
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Tonkin._Nam-Dinh%2C_concours_triennal%2C_les_cu-nhon_re%C3%A7us_attendant%2C_apr%C3%A8s_d%C3%A9fil%C3%A9%2C_la_fin_de_la_proclamation.jpg/1280px-Tonkin._Nam-Dinh%2C_concours_triennal%2C_les_cu-nhon_re%C3%A7us_attendant%2C_apr%C3%A8s_d%C3%A9fil%C3%A9%2C_la_fin_de_la_proclamation.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "size_bytes": 284596,
+    "local_path": "seeds/demo_other_themes/khoa_cu_dai_viet/refs/13_nhom_nho_nguoi_do_sau_xuong_danh_1897.jpg"
+  },
+  {
+    "filename": "14_cong_van_mieu_nam_dinh_cuoi_nguyen.jpg",
+    "scene": "Kiến trúc — cổng Văn Miếu Nam Định (0 mặt người)",
+    "title": "Cổng vào Văn Miếu Nam Định cuối thời Nguyễn",
+    "license": "Public Domain (Wikimedia Commons)",
+    "url": "",
+    "size_bytes": 188513,
+    "local_path": "seeds/demo_other_themes/khoa_cu_dai_viet/refs/14_cong_van_mieu_nam_dinh_cuoi_nguyen.jpg"
   }
 ]

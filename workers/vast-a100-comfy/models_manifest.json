@@ -19,6 +19,21 @@
       "notes": "Chỉ dùng bản v1 gốc Apache 2.0 — KHÔNG dùng bản v2.1+ Research License."
     },
     {
+      "id": "qwen_image_edit_2511",
+      "role": "IMAGE_CHARACTER_EDIT",
+      "license": "Apache-2.0",
+      "commercial_allowed": true,
+      "optional_benchmark_only": false,
+      "source_repo": "Comfy-Org/Qwen-Image-Edit_ComfyUI",
+      "hf_filename": "split_files/diffusion_models/qwen_image_edit_2511_fp8mixed.safetensors",
+      "r2_prefix": "diffusion_models",
+      "local_subdir": "diffusion_models",
+      "filename": "qwen_image_edit_2511_fp8mixed.safetensors",
+      "approx_size_gb": 20.53,
+      "sha256": null,
+      "notes": "Khóa nhất quán nhân vật xuyên suốt nhiều cảnh từ 1 ảnh nhân vật chuẩn (Apache 2.0, dùng chung Text Encoder & VAE với Qwen-Image v1)."
+    },
+    {
       "id": "qwen_2.5_vl_7b_te",
       "role": "TEXT_ENCODER_IMAGE",
       "license": "Apache-2.0",
@@ -156,9 +171,11 @@
     {
       "id": "mmaudio_large_44k_v2",
       "role": "AUDIO_SFX",
-      "license": "MIT",
-      "commercial_allowed": true,
-      "optional_benchmark_only": false,
+      "license": "MIT (code) / CC-BY-NC-4.0 (weights)",
+      "code_license": "MIT",
+      "weights_license": "CC-BY-NC-4.0",
+      "commercial_allowed": false,
+      "optional_benchmark_only": true,
       "source_repo": "Kijai/MMAudio_safetensors",
       "hf_filename": "mmaudio_large_44k_v2_fp16.safetensors",
       "r2_prefix": "audio/mmaudio",
@@ -166,7 +183,7 @@
       "filename": "mmaudio_large_44k_v2_fp16.safetensors",
       "approx_size_gb": 2.0,
       "sha256": null,
-      "notes": "Sinh tiếng động hiện trường (SFX) đồng bộ theo chuyển động video MP4."
+      "notes": "Code MIT nhưng weights pretrained là CC-BY-NC-4.0 (phi thương mại). CHỈ dùng thử nghiệm nội bộ khi bật allow_noncommercial=True; sản xuất thương mại dùng tài sản SFX_AMBIENCE sạch bản quyền hoặc nền ambient FFmpeg."
     },
     {
       "id": "flux1_dev_benchmark",

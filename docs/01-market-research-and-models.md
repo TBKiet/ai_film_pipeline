@@ -33,7 +33,7 @@ Tài liệu này tổng hợp kết quả phân tích thị trường công cụ
 | **Video Draft / Nhanh** | **Wan 2.2 TI2V-5B** / **LTX-2.5** | Apache 2.0 / Community (<$10M rev) | Dùng khi cần quay nháp siêu tốc kiểm tra nhịp cắt. |
 | **Image Keyframe & Ref** | **Qwen-Image (v1 gốc)** *(test đối chứng với FLUX.1 dev trong Sprint 0)* | **Apache 2.0** *(chú ý chỉ dùng bản v1 gốc, tránh bản 2.1+ Research License)* | Bản v1 sạch thương mại 100%, hiển thị chữ tiếng Việt tốt; nếu dùng `FLUX.1 [dev]` cho thương mại sau này cần mua license BFL. |
 | **Voiceover Tiếng Việt** | **VieNeu-TTS v3 Turbo** | Open-source | Do cộng đồng VN phát triển, 48kHz, đủ giọng **Bắc – Trung – Nam**, clone giọng nhanh, chạy trực tiếp trên A100 với chi phí `$0`. |
-| **SFX Đồng bộ Video** | **MMAudio** | MIT | Nhận clip MP4 vừa gen → tự sinh tiếng động hiện trường khớp chuyển động (gió rừng, bước chân bùn, lửa đèn dầu, pháo xa). |
+| **SFX Đồng bộ Video** | **Tài sản `SFX_AMBIENCE` sạch bản quyền / FFmpeg Ambient** *(tùy chọn test nội bộ: `MMAudio`)* | **CC0 / Thương mại sạch** *(MMAudio: Code MIT / Weights CC-BY-NC-4.0 — Phi thương mại)* | Checkpoint pretrained của `MMAudio` phát hành theo giấy phép **CC-BY-NC-4.0** (cấm thương mại). Mặc định pipeline chạy chế độ `COMMERCIAL_SAFE` bằng `SFX_AMBIENCE` hoặc nền ambient FFmpeg; chỉ bật `MMAUDIO_NONCOMMERCIAL` khi thử nghiệm nội bộ. |
 | **LoRA Training** | **ai-toolkit** (Ảnh) & **musubi-tuner** (Video Wan 2.2) | MIT / Apache 2.0 | Chuẩn cộng đồng, hỗ trợ FP8/BF16 chạy cực nhanh trên A100 80GB. |
 
 ---

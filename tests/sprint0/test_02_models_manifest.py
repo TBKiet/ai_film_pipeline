@@ -19,7 +19,10 @@ def test_models_manifest_enforces_clean_commercial_defaults() -> None:
         assert model["commercial_allowed"] is True, (
             f"Model mặc định '{model['id']}' không đạt bản quyền thương mại!"
         )
-        assert "Research" not in model["license"]
+        lic = str(model.get("license", ""))
+        assert "Research" not in lic
+        assert "CC-BY-NC" not in lic
+        assert "Non-Commercial" not in lic
         assert model.get("hf_filename")
 
     default_ids = {m["id"] for m in default_models}
@@ -34,9 +37,15 @@ def test_models_manifest_enforces_clean_commercial_defaults() -> None:
         "umt5_xxl_fp8",
         "wan2.1_vae",
         "vieneu_tts_v3",
-        "mmaudio_large_44k_v2",
     ):
         assert required in default_ids
+
+    assert "mmaudio_large_44k_v2" not in default_ids
+    mmaudio = next(m for m in models if m["id"] == "mmaudio_large_44k_v2")
+    assert mmaudio["commercial_allowed"] is False
+    assert mmaudio["optional_benchmark_only"] is True
+    assert mmaudio["code_license"] == "MIT"
+    assert mmaudio["weights_license"] == "CC-BY-NC-4.0"
 
     flux = next(m for m in models if m["id"] == "flux1_dev_benchmark")
     assert flux["commercial_allowed"] is False

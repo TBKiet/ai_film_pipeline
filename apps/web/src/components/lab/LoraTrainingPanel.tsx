@@ -1,9 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { Cpu, Play, ShieldCheck } from "lucide-react";
-import { createLoraJob } from "@/lib/api";
-import type { LoraTrainingJobItem, LossPoint } from "@/types/studio";
+import { AlertTriangle, CheckCircle2, Cpu, Play, ShieldCheck } from "lucide-react";
+import { createLoraJob, updateAssetLifecycle } from "@/lib/api";
+import type {
+  LoraLifecycleStatus,
+  LoraStatusSummary,
+  LoraTrainingJobItem,
+  LossPoint,
+} from "@/types/studio";
+
+const LIFECYCLE_LABELS: Record<LoraLifecycleStatus, { label: string; cls: string }> = {
+  planned: { label: "Chờ train (planned)", cls: "border-slate-500/40 bg-slate-500/15 text-slate-300" },
+  training: { label: "Đang train (training)", cls: "border-amber-500/40 bg-amber-500/15 text-amber-200" },
+  trained: { label: "Đã train (trained)", cls: "border-sky-500/40 bg-sky-500/15 text-sky-200" },
+  validated: { label: "Đã kiểm chứng (validated)", cls: "border-emerald-500/40 bg-emerald-500/15 text-emerald-200" },
+};
 
 function LossCurveSvg({ points }: { points: LossPoint[] }) {
   if (points.length < 2) {
@@ -46,12 +58,16 @@ function LossCurveSvg({ points }: { points: LossPoint[] }) {
 }
 
 export function LoraTrainingPanel({
+  packId,
   versionId,
+  loraStatusSummary,
   jobs,
   onReload,
   onError,
 }: {
+  packId: string;
   versionId: string;
+  loraStatusSummary?: LoraStatusSummary;
   jobs: LoraTrainingJobItem[];
   onReload: () => Promise<void>;
   onError: (msg: string) => void;
@@ -62,6 +78,28 @@ export function LoraTrainingPanel({
   const [steps, setSteps] = useState(1500);
   const [learningRate, setLearningRate] = useState(0.0001);
   const [submitting, setSubmitting] = useState(false);
+  const [validatingId, setValidatingId] = useState<string | null>(null);
+
+  const imageStatus: LoraLifecycleStatus = loraStatusSummary?.image_lora ?? "planned";
+  const videoStatus: LoraLifecycleStatus = loraStatusSummary?.video_lora ?? "planned";
+
+  const handleValidateAsset = async (assetId: string) => {
+    setValidatingId(assetId);
+    try {
+      await updateAssetLifecycle(
+        packId,
+        versionId,
+        assetId,
+        "validated",
+        "Đã kiểm chứng trực quan trên Phòng Lab."
+      );
+      await onReload();
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "Không thể cập nhật trạng thái LoRA.");
+    } finally {
+      setValidatingId(null);
+    }
+  };
 
   const handleLaunch = async (simulate: boolean) => {
     setSubmitting(true);
@@ -96,6 +134,23 @@ export function LoraTrainingPanel({
             <ShieldCheck className="h-3 w-3" />
             Xuất trực tiếp RAM-Disk & Mã hóa AES-256
           </span>
+        </div>
+
+        {/* Trạng thái vòng đời LoRA thực tế */}
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#222c3b] bg-[#0e1319] px-3 py-2.5">
+          <span className="text-[11px] text-[#93a0b4]">Trạng thái LoRA thực tế:</span>
+          <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${LIFECYCLE_LABELS[imageStatus].cls}`}>
+            Image LoRA: {LIFECYCLE_LABELS[imageStatus].label}
+          </span>
+          <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${LIFECYCLE_LABELS[videoStatus].cls}`}>
+            Video LoRA: {LIFECYCLE_LABELS[videoStatus].label}
+          </span>
+          {imageStatus === "planned" && (
+            <span className="inline-flex items-center gap-1 text-[11px] text-amber-300">
+              <AlertTriangle className="h-3.5 w-3.5" />
+              Chưa có checkpoint LoRA đã train — đang chạy baseline Prompt + LUT.
+            </span>
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
@@ -207,12 +262,44 @@ export function LoraTrainingPanel({
 
             <LossCurveSvg points={job.loss_history_json ?? []} />
 
-            {job.output_asset && (
-              <div className="text-[11px] text-emerald-300">
-                Tài sản đầu ra đã mã hóa IP:{" "}
-                <code className="font-mono-tech">{String(job.output_asset.r2_key ?? "")}</code>
-              </div>
-            )}
+            {job.output_asset && (() => {
+              const lc: LoraLifecycleStatus = job.output_asset.lifecycle_status ?? "planned";
+              const isSim = Boolean(job.output_asset.is_simulated);
+              const assetId = typeof job.output_asset.id === "string" ? job.output_asset.id : "";
+              return (
+                <div className="space-y-1.5 rounded-lg border border-[#222c3b] bg-[#0d1218] p-2.5 text-[11px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-emerald-300">
+                      Tài sản IP:{" "}
+                      <code className="font-mono-tech">{String(job.output_asset.r2_key ?? "")}</code>
+                    </span>
+                    <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${LIFECYCLE_LABELS[lc].cls}`}>
+                      {LIFECYCLE_LABELS[lc].label}
+                    </span>
+                  </div>
+                  {isSim && (
+                    <div className="text-[10px] text-amber-300">
+                      Bản mô phỏng 0đ GPU — không thể đánh dấu &quot;validated&quot; như checkpoint thật.
+                    </div>
+                  )}
+                  {!isSim && lc === "trained" && assetId && (
+                    <button
+                      type="button"
+                      disabled={validatingId === assetId}
+                      onClick={() => void handleValidateAsset(assetId)}
+                      className="inline-flex items-center gap-1 rounded-md border border-emerald-500/45 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-semibold text-emerald-200 hover:bg-emerald-500/25 disabled:opacity-50"
+                    >
+                      <CheckCircle2 className="h-3 w-3" />
+                      <span>
+                        {validatingId === assetId
+                          ? "Đang xác nhận..."
+                          : "Xác nhận Đã kiểm chứng"}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
           </div>
         ))}
         {jobs.length === 0 && (
