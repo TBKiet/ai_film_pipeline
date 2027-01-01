@@ -22,6 +22,7 @@ import {
 import {
   createScriptSession,
   decideScriptGate,
+  deleteScriptSession,
   fetchScriptSessionDetail,
   fetchScriptSessions,
   fetchScriptVoices,
@@ -451,6 +452,37 @@ export function ScriptStudioPanel() {
     }
   };
 
+  const handleDeleteSession = async (sessionId: string, topicLabel: string) => {
+    const ok = window.confirm(
+      `Xóa phiên kịch bản "${topicLabel}"? Thao tác này sẽ xóa toàn bộ file nháp của phiên này.`
+    );
+    if (!ok) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await deleteScriptSession(sessionId);
+      const remaining = sessions.filter((s) => s.session_id !== sessionId);
+      setSessions(remaining);
+      if (selectedId === sessionId) {
+        if (remaining.length > 0) {
+          setSelectedId(remaining[0].session_id);
+          setCreatingNew(false);
+        } else {
+          setSelectedId(null);
+          setDetail(null);
+          setCreatingNew(true);
+        }
+      }
+      setNoticeVi(`Đã xóa phiên kịch bản '${sessionId}'.`);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Không thể xóa phiên kịch bản."
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const allStyleVersions = stylePacks.flatMap((pack) => {
     const th = themes.find((t) => t.id === pack.theme_id);
     return pack.versions.map((ver) => ({
@@ -464,23 +496,23 @@ export function ScriptStudioPanel() {
   );
 
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[270px_1fr]">
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[300px_1fr]">
       {/* Cột trái: Danh sách phiên kịch bản độc lập */}
-      <aside className="flex flex-col rounded-2xl border border-[#232d3b] bg-[#11151c] p-3.5">
+      <aside className="flex flex-col rounded-2xl border border-[#232d3b] bg-[#11151c] p-4">
         <button
           type="button"
           onClick={() => {
             setCreatingNew(true);
             setNoticeVi(null);
           }}
-          className="mb-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#e5a04b] px-3 py-2.5 text-xs font-semibold text-[#0b0d10] transition hover:bg-[#f0b15f]"
+          className="mb-3.5 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#e5a04b] px-3.5 py-2.5 text-[13px] font-semibold text-[#0b0d10] transition hover:bg-[#f0b15f]"
         >
           <Plus className="h-4 w-4" />
           <span>Kịch bản hoàn toàn mới</span>
         </button>
 
-        <div className="mb-2 flex items-center justify-between px-1">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8d9cb0]">
+        <div className="mb-2.5 flex items-center justify-between px-1">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#8d9cb0]">
             Phiên biên kịch ({sessions.length})
           </span>
           <button
@@ -489,13 +521,13 @@ export function ScriptStudioPanel() {
             className="text-[#8d9cb0] hover:text-[#eceef2]"
             title="Tải lại danh sách"
           >
-            <RefreshCw className="h-3.5 w-3.5" />
+            <RefreshCw className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="max-h-[620px] space-y-2 overflow-y-auto pr-0.5">
+        <div className="max-h-[760px] space-y-2.5 overflow-y-auto pr-0.5">
           {sessions.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-[#2a3444] p-4 text-center text-xs text-[#8d9cb0]">
+            <div className="rounded-xl border border-dashed border-[#2a3444] p-4 text-center text-[13px] text-[#8d9cb0]">
               Chưa có phiên kịch bản nào. Bấm nút vàng phía trên để tạo mới tự do.
             </div>
           ) : (
@@ -503,34 +535,47 @@ export function ScriptStudioPanel() {
               const badge = STATUS_BADGE[s.stage_status] ?? STATUS_BADGE.DRAFT;
               const active = !creatingNew && selectedId === s.session_id;
               return (
-                <button
+                <div
                   key={s.session_id}
-                  type="button"
-                  onClick={() => {
-                    setCreatingNew(false);
-                    setSelectedId(s.session_id);
-                    setNoticeVi(null);
-                  }}
-                  className={`w-full rounded-xl border p-3 text-left transition ${
+                  className={`group flex items-start gap-2 rounded-xl border p-3 transition ${
                     active
                       ? "border-[#e5a04b]/65 bg-[#e5a04b]/10"
                       : "border-[#222c3b] bg-[#141922] hover:border-[#334155]"
                   }`}
                 >
-                  <div className="line-clamp-2 text-xs font-semibold text-[#eceef2]">
-                    {s.topic}
-                  </div>
-                  <div className="mt-2 flex items-center justify-between gap-2">
-                    <span
-                      className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${badge.cls}`}
-                    >
-                      {badge.label}
-                    </span>
-                    <span className="font-mono-tech text-[10px] text-[#7f8ea3]">
-                      {s.target_duration_sec}s
-                    </span>
-                  </div>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCreatingNew(false);
+                      setSelectedId(s.session_id);
+                      setNoticeVi(null);
+                    }}
+                    className="min-w-0 flex-1 text-left"
+                  >
+                    <div className="line-clamp-2 text-[13px] font-semibold leading-snug text-[#eceef2]">
+                      {s.topic}
+                    </div>
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${badge.cls}`}
+                      >
+                        {badge.label}
+                      </span>
+                      <span className="font-mono-tech text-[11px] text-[#7f8ea3]">
+                        {s.target_duration_sec}s
+                      </span>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void handleDeleteSession(s.session_id, s.topic)}
+                    className="shrink-0 rounded-lg border border-transparent p-1.5 text-[#7f8ea3] transition hover:border-rose-500/40 hover:bg-rose-500/15 hover:text-rose-300 disabled:opacity-40"
+                    title="Xóa phiên kịch bản này"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
               );
             })
           )}
@@ -885,52 +930,52 @@ export function ScriptStudioPanel() {
 
                 {/* Sửa tay trực tiếp toàn bộ Concept đang chọn (Logline, Plot, Nhân vật, Bối cảnh) */}
                 {conceptDraft && (
-                  <div className="space-y-4 rounded-xl border border-[#243041] bg-[#141922] p-4">
+                  <div className="space-y-4 rounded-xl border border-[#243041] bg-[#141922] p-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-[#eceef2]">
+                      <span className="text-sm font-semibold text-[#eceef2]">
                         Chỉnh tay Concept đang chọn ({conceptDraft.id})
                       </span>
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => void handleSaveConcept(conceptDraft)}
-                        className="flex items-center gap-1 rounded-lg border border-[#e5a04b]/50 bg-[#e5a04b]/15 px-3 py-1.5 text-[11px] font-semibold text-[#e5a04b] hover:bg-[#e5a04b]/25"
+                        className="flex items-center gap-1.5 rounded-lg border border-[#e5a04b]/50 bg-[#e5a04b]/15 px-3.5 py-2 text-xs font-semibold text-[#e5a04b] hover:bg-[#e5a04b]/25"
                       >
                         <Save className="h-3.5 w-3.5" /> Lưu chỉnh tay Concept
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                      <label className="block space-y-1">
-                        <span className="text-[11px] text-[#8d9cb0]">Logline</span>
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <label className="block space-y-1.5">
+                        <span className="text-xs font-medium text-[#9fb0c7]">Logline</span>
                         <textarea
-                          rows={2}
+                          rows={3}
                           value={conceptDraft.logline}
                           onChange={(e) =>
                             setConceptDraft((prev) =>
                               prev ? { ...prev, logline: e.target.value } : prev
                             )
                           }
-                          className="w-full rounded-lg border border-[#283241] bg-[#0f131a] px-2.5 py-1.5 text-xs text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
+                          className="w-full rounded-xl border border-[#283241] bg-[#0f131a] px-3 py-2 text-[13px] leading-relaxed text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
                         />
                       </label>
-                      <label className="block space-y-1">
-                        <span className="text-[11px] text-[#8d9cb0]">Plot / Conflict</span>
+                      <label className="block space-y-1.5">
+                        <span className="text-xs font-medium text-[#9fb0c7]">Plot / Conflict</span>
                         <textarea
-                          rows={2}
+                          rows={3}
                           value={conceptDraft.conflict}
                           onChange={(e) =>
                             setConceptDraft((prev) =>
                               prev ? { ...prev, conflict: e.target.value } : prev
                             )
                           }
-                          className="w-full rounded-lg border border-[#283241] bg-[#0f131a] px-2.5 py-1.5 text-xs text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
+                          className="w-full rounded-xl border border-[#283241] bg-[#0f131a] px-3 py-2 text-[13px] leading-relaxed text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
                         />
                       </label>
                     </div>
 
-                    <label className="block space-y-1">
-                      <span className="text-[11px] text-[#8d9cb0]">Message (Thông điệp)</span>
+                    <label className="block space-y-1.5">
+                      <span className="text-xs font-medium text-[#9fb0c7]">Message (Thông điệp)</span>
                       <input
                         type="text"
                         value={conceptDraft.message}
@@ -939,19 +984,19 @@ export function ScriptStudioPanel() {
                             prev ? { ...prev, message: e.target.value } : prev
                           )
                         }
-                        className="w-full rounded-lg border border-[#283241] bg-[#0f131a] px-2.5 py-1.5 text-xs text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
+                        className="w-full rounded-xl border border-[#283241] bg-[#0f131a] px-3 py-2 text-[13px] text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
                       />
                     </label>
 
-                    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                       {conceptDraft.characters.map((ch, idx) => (
                         <div
                           key={ch.id}
-                          className="space-y-2 rounded-lg border border-[#222c3b] bg-[#0f131a] p-3"
+                          className="space-y-3 rounded-xl border border-[#222c3b] bg-[#0f131a] p-4"
                         >
-                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <label className="space-y-1">
-                              <span className="text-[10px] text-[#8d9cb0]">
+                              <span className="text-xs font-medium text-[#9fb0c7]">
                                 Character Name ({ch.id})
                               </span>
                               <input
@@ -972,12 +1017,12 @@ export function ScriptStudioPanel() {
                                       : prev
                                   )
                                 }
-                                className="w-full rounded-lg border border-[#283241] bg-[#141922] px-2.5 py-1.5 text-xs text-[#eceef2]"
+                                className="w-full rounded-lg border border-[#283241] bg-[#141922] px-3 py-2 text-[13px] text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
                               />
                             </label>
                             <div className="space-y-1">
-                              <span className="text-[10px] text-[#8d9cb0]">
-                                Voice preset (VieNeu-TTS · nghe thử)
+                              <span className="text-xs font-medium text-[#9fb0c7]">
+                                Voice preset (VieNeu-TTS)
                               </span>
                               {renderVoiceSelector(ch.voice, (nextVoice) =>
                                 setConceptDraft((prev) =>
@@ -996,112 +1041,122 @@ export function ScriptStudioPanel() {
                               )}
                             </div>
                           </div>
-                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                            <label className="space-y-1">
-                              <span className="text-[10px] text-[#8d9cb0]">
-                                Appearance (Ngoại hình)
-                              </span>
-                              <input
-                                type="text"
-                                value={ch.appearance}
-                                onChange={(e) =>
-                                  setConceptDraft((prev) =>
-                                    prev
-                                      ? {
-                                          ...prev,
-                                          characters: prev.characters.map(
-                                            (item, i) =>
-                                              i === idx
-                                                ? { ...item, appearance: e.target.value }
-                                                : item
-                                          ),
-                                        }
-                                      : prev
-                                  )
-                                }
-                                className="w-full rounded-lg border border-[#283241] bg-[#141922] px-2.5 py-1.5 text-xs text-[#eceef2]"
-                              />
-                            </label>
-                            <label className="space-y-1">
-                              <span className="text-[10px] text-[#8d9cb0]">
-                                Costume (Trang phục)
-                              </span>
-                              <input
-                                type="text"
-                                value={ch.costume}
-                                onChange={(e) =>
-                                  setConceptDraft((prev) =>
-                                    prev
-                                      ? {
-                                          ...prev,
-                                          characters: prev.characters.map(
-                                            (item, i) =>
-                                              i === idx
-                                                ? { ...item, costume: e.target.value }
-                                                : item
-                                          ),
-                                        }
-                                      : prev
-                                  )
-                                }
-                                className="w-full rounded-lg border border-[#283241] bg-[#141922] px-2.5 py-1.5 text-xs text-[#eceef2]"
-                              />
-                            </label>
-                          </div>
+
+                          <label className="block space-y-1">
+                            <span className="text-xs font-medium text-[#9fb0c7]">
+                              Appearance (Ngoại hình chi tiết)
+                            </span>
+                            <textarea
+                              rows={3}
+                              value={ch.appearance}
+                              onChange={(e) =>
+                                setConceptDraft((prev) =>
+                                  prev
+                                    ? {
+                                        ...prev,
+                                        characters: prev.characters.map(
+                                          (item, i) =>
+                                            i === idx
+                                              ? { ...item, appearance: e.target.value }
+                                              : item
+                                        ),
+                                      }
+                                    : prev
+                                )
+                              }
+                              className="w-full rounded-lg border border-[#283241] bg-[#141922] px-3 py-2 text-[13px] leading-relaxed text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
+                            />
+                          </label>
+
+                          <label className="block space-y-1">
+                            <span className="text-xs font-medium text-[#9fb0c7]">
+                              Costume (Trang phục chi tiết)
+                            </span>
+                            <textarea
+                              rows={3}
+                              value={ch.costume}
+                              onChange={(e) =>
+                                setConceptDraft((prev) =>
+                                  prev
+                                    ? {
+                                        ...prev,
+                                        characters: prev.characters.map(
+                                          (item, i) =>
+                                            i === idx
+                                              ? { ...item, costume: e.target.value }
+                                              : item
+                                        ),
+                                      }
+                                    : prev
+                                )
+                              }
+                              className="w-full rounded-lg border border-[#283241] bg-[#141922] px-3 py-2 text-[13px] leading-relaxed text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
+                            />
+                          </label>
                         </div>
                       ))}
                     </div>
 
                     {conceptDraft.locations.length > 0 && (
-                      <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                         {conceptDraft.locations.map((loc, idx) => (
                           <div
                             key={loc.id}
-                            className="space-y-2 rounded-lg border border-[#222c3b] bg-[#0f131a] p-3"
+                            className="space-y-3 rounded-xl border border-[#222c3b] bg-[#0f131a] p-4"
                           >
-                            <span className="font-mono-tech text-[10px] font-semibold text-[#9fb0c7]">
+                            <span className="font-mono-tech text-xs font-semibold text-[#e5a04b]">
                               Location ({loc.id})
                             </span>
-                            <input
-                              type="text"
-                              value={loc.description}
-                              onChange={(e) =>
-                                setConceptDraft((prev) =>
-                                  prev
-                                    ? {
-                                        ...prev,
-                                        locations: prev.locations.map((item, i) =>
-                                          i === idx
-                                            ? { ...item, description: e.target.value }
-                                            : item
-                                        ),
-                                      }
-                                    : prev
-                                )
-                              }
-                              placeholder="Mô tả bối cảnh..."
-                              className="w-full rounded-lg border border-[#283241] bg-[#141922] px-2.5 py-1.5 text-xs text-[#eceef2]"
-                            />
-                            <input
-                              type="text"
-                              value={loc.lighting}
-                              onChange={(e) =>
-                                setConceptDraft((prev) =>
-                                  prev
-                                    ? {
-                                        ...prev,
-                                        locations: prev.locations.map((item, i) =>
-                                          i === idx
-                                            ? { ...item, lighting: e.target.value }
-                                            : item
-                                        ),
-                                      }
-                                    : prev
-                                )
-                              }
-                              placeholder="Lighting / Ánh sáng..."
-                              className="w-full rounded-lg border border-[#283241] bg-[#141922] px-2.5 py-1.5 text-xs text-[#eceef2]"
-                            />
+                            <label className="block space-y-1">
+                              <span className="text-xs font-medium text-[#9fb0c7]">
+                                Description (Mô tả bối cảnh)
+                              </span>
+                              <textarea
+                                rows={3}
+                                value={loc.description}
+                                onChange={(e) =>
+                                  setConceptDraft((prev) =>
+                                    prev
+                                      ? {
+                                          ...prev,
+                                          locations: prev.locations.map((item, i) =>
+                                            i === idx
+                                              ? { ...item, description: e.target.value }
+                                              : item
+                                          ),
+                                        }
+                                      : prev
+                                  )
+                                }
+                                placeholder="Mô tả chi tiết không gian, đạo cụ, thời tiết..."
+                                className="w-full rounded-lg border border-[#283241] bg-[#141922] px-3 py-2 text-[13px] leading-relaxed text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
+                              />
+                            </label>
+                            <label className="block space-y-1">
+                              <span className="text-xs font-medium text-[#9fb0c7]">
+                                Lighting (Ánh sáng &amp; bầu không khí)
+                              </span>
+                              <textarea
+                                rows={2}
+                                value={loc.lighting}
+                                onChange={(e) =>
+                                  setConceptDraft((prev) =>
+                                    prev
+                                      ? {
+                                          ...prev,
+                                          locations: prev.locations.map((item, i) =>
+                                            i === idx
+                                              ? { ...item, lighting: e.target.value }
+                                              : item
+                                          ),
+                                        }
+                                      : prev
+                                  )
+                                }
+                                placeholder="Ánh sáng, màu sắc chủ đạo..."
+                                className="w-full rounded-lg border border-[#283241] bg-[#141922] px-3 py-2 text-[13px] leading-relaxed text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
+                              />
+                            </label>
                           </div>
                         ))}
                       </div>
@@ -1116,11 +1171,11 @@ export function ScriptStudioPanel() {
                       Feedback cho AI (Revise 3 Concept)
                     </span>
                     <textarea
-                      rows={3}
+                      rows={4}
                       value={g1Note}
                       onChange={(e) => setG1Note(e.target.value)}
                       placeholder="Nhập góp ý chi tiết để AI viết lại 3 Concept (VD: đổi plot twist mạnh hơn, đổi bối cảnh sang ban ngày, nhân vật trẻ hơn, giảm bớt dialogue)..."
-                      className="w-full rounded-xl border border-[#283241] bg-[#161b23] px-3.5 py-2.5 text-[13px] leading-relaxed text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
+                      className="w-full rounded-xl border border-[#283241] bg-[#161b23] px-3.5 py-2.5 text-sm leading-relaxed text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
                     />
                   </label>
                   <div className="flex flex-wrap items-center justify-end gap-2">
@@ -1444,11 +1499,11 @@ export function ScriptStudioPanel() {
                       Feedback cho AI (Revise Screenplay / Beat / Dialogue)
                     </span>
                     <textarea
-                      rows={3}
+                      rows={4}
                       value={g2Note}
                       onChange={(e) => setG2Note(e.target.value)}
                       placeholder="Nhập góp ý chi tiết để AI sửa Screenplay (VD: rút ngắn dialogue Scene 2, thêm khoảng lặng ở Payoff, đổi góc quay Hook ấn tượng hơn)..."
-                      className="w-full rounded-xl border border-[#283241] bg-[#161b23] px-3.5 py-2.5 text-[13px] leading-relaxed text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
+                      className="w-full rounded-xl border border-[#283241] bg-[#161b23] px-3.5 py-2.5 text-sm leading-relaxed text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
                     />
                   </label>
                   <div className="flex flex-wrap items-center justify-end gap-2">

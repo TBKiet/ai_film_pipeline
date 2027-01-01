@@ -768,6 +768,14 @@ export function fetchScriptSessionDetail(
   return apiRequest(`/script-studio/sessions/${encodeURIComponent(sessionId)}`);
 }
 
+export function deleteScriptSession(
+  sessionId: string
+): Promise<{ deleted: boolean; session_id: string }> {
+  return apiRequest(`/script-studio/sessions/${encodeURIComponent(sessionId)}`, {
+    method: "DELETE",
+  });
+}
+
 export function createScriptSession(payload: {
   session_id?: string;
   topic: string;

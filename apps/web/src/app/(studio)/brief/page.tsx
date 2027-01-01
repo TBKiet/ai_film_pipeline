@@ -184,7 +184,7 @@ export default function BriefPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-5 py-6">
+    <div className="mx-auto w-full max-w-[1680px] space-y-6 px-6 py-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#202936] pb-4">
         <div>
           <h1 className="font-editorial text-2xl font-bold text-[#eceef2]">

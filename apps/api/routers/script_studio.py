@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import shutil
 import time
 from pathlib import Path
 from typing import Any, Literal
@@ -410,6 +411,18 @@ async def create_script_session(
 async def get_script_session(session_id: str, request: Request) -> dict[str, Any]:
     ep_dir = _session_dir(request, session_id)
     return _inspect_session_state(ep_dir, request.app.state.settings)
+
+
+@router.delete("/sessions/{session_id}")
+async def delete_script_session(session_id: str, request: Request) -> dict[str, Any]:
+    """Xóa hoàn toàn một phiên kịch bản nháp / chờ duyệt khỏi thư mục script_episodes_dir."""
+    ep_dir = _session_dir(request, session_id)
+    root = _root_dir(request).resolve()
+    resolved = ep_dir.resolve()
+    if not resolved.is_dir() or resolved.parent != root:
+        raise HTTPException(status_code=404, detail="Không tìm thấy phiên kịch bản để xóa.")
+    shutil.rmtree(resolved)
+    return {"deleted": True, "session_id": session_id}
 
 
 @router.post("/sessions/{session_id}/run")

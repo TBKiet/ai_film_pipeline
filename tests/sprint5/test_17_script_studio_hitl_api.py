@@ -284,3 +284,9 @@ def test_script_studio_hitl_full_flow_with_and_without_style_pack(tmp_path: Path
         assert ps["used_neutral_style_pack"] is False
         assert ps["style_pack_version_id"] == real_ver_id
         assert ps["graph_template"] == "fast_8"
+
+        # 7. Xóa phiên kịch bản nháp / chờ duyệt
+        del_res = client.delete(f"/api/v1/script-studio/sessions/{sid}")
+        assert del_res.status_code == 200
+        assert del_res.json()["deleted"] is True
+        assert client.get(f"/api/v1/script-studio/sessions/{sid}").status_code == 404
