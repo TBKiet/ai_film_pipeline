@@ -452,7 +452,11 @@ export function resolveApiUrl(relativePath: string): string {
   if (relativePath.startsWith("http://") || relativePath.startsWith("https://")) {
     return relativePath;
   }
-  return `${API_BASE_URL}${relativePath.startsWith("/") ? "" : "/"}${relativePath}`;
+  const normalized =
+    API_BASE_URL.endsWith("/api/v1") && relativePath.startsWith("/api/v1/")
+      ? relativePath.slice("/api/v1".length)
+      : relativePath;
+  return `${API_BASE_URL}${normalized.startsWith("/") ? "" : "/"}${normalized}`;
 }
 
 export function fetchEpisodeAssets(episodeId: string): Promise<EpisodeAssetsResponse> {

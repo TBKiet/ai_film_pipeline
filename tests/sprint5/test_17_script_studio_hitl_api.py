@@ -161,12 +161,15 @@ def test_script_studio_hitl_full_flow_with_and_without_style_pack(tmp_path: Path
     app.state.script_tts_synthesizer = _fake_tts
 
     with TestClient(app) as client:
-        # 0. Danh sách giọng đọc preset + preview MP3
+        # 0. Danh sách giọng đọc preset + preview MP3 (URL tương đối dưới /api/v1 không lặp prefix)
         voices_res = client.get("/api/v1/script-studio/voices")
         assert voices_res.status_code == 200
         voices = voices_res.json()
         assert len(voices) > 0
-        assert voices[0]["preview_url"]
+        assert voices[0]["preview_url"].startswith("/script-studio/voices/audio/")
+        audio_res = client.get(f"/api/v1{voices[0]['preview_url']}")
+        assert audio_res.status_code == 200
+        assert len(audio_res.content) > 1000
 
         # 1. Tạo kịch bản hoàn toàn mới (không cần Theme / Style Pack) + auto_run -> dừng ở G1
         res = client.post(

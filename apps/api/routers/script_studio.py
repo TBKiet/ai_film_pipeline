@@ -321,7 +321,7 @@ async def list_preset_voices() -> list[dict[str, Any]]:
                 "style": str(v.get("style") or ""),
                 "duration_sec": float(v.get("duration_sec") or 0.0),
                 "preview_url": (
-                    f"/api/v1/script-studio/voices/audio/{fname}"
+                    f"/script-studio/voices/audio/{fname}"
                     if fname and (_VOICE_PREVIEW_DIR / fname).is_file()
                     else None
                 ),
