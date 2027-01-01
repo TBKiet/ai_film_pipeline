@@ -16,8 +16,9 @@ Tham chiếu đầy đủ: `docs/02-system-architecture.md`.
 3. **Kết Nối SSH Tunnel An Toàn & Bền Bỉ:**
    - KHÔNG mở public port `8188` của ComfyUI ra Internet công khai.
    - Luôn giao tiếp qua SSH Port Forwarding (`AsyncSSH` `-L local_port:127.0.0.1:8188`) có cơ chế heartbeat kiểm tra kết nối, tự reconnect và checkpoint theo từng cảnh/node để không mất công nếu mạng gián đoạn.
-4. **Tối Ưu Chi Phí & Vòng Đời GPU:**
-   - Phải luôn có cơ chế **Auto-Idle Stop** (mặc định 15 phút rảnh → xóa RAM-disk → gọi Vast.ai API `STOP`, giữ cache Base Model trên `/data` để resume trong 30 giây với chi phí GPU = `$0`) và kiểm tra **Daily Budget Cap** trước khi khởi động job mới.
+4. **Tối Ưu Chi Phí & Vòng Đời GPU (Chỉ `STOP`, Không Tự Ý `DESTROY`):**
+   - **TUYỆT ĐỐI KHÔNG tự ý `DESTROY` instance Vast.ai.** Luôn chỉ dùng **`STOP`** khi xong việc hoặc khi rảnh để giữ lại toàn bộ môi trường setup và cache Base Model trên `/data` (resume trong ~30 giây, chi phí GPU = `$0`). Chủ dự án sẽ tự `DESTROY` máy khi không cần nữa.
+   - Phải luôn có cơ chế **Auto-Idle Stop** (mặc định 15 phút rảnh → xóa RAM-disk → gọi Vast.ai API `STOP`) và kiểm tra **Daily Budget Cap** trước khi khởi động job mới.
    - Khai thác **80GB VRAM Zero-Swap Residency** (giữ nóng đồng thời Qwen-Image v1 + Wan 2.2 A14B FP8 + T5/CLIP + VieNeu-TTS + MMAudio ~58/80GB).
 5. **Cloudflare R2 (2-Bucket Convention, Egress `$0`):**
    - Bucket `vnfilm-models-mirror`: Chỉ chứa Base Models công khai (~60–80GB), worker kéo bằng `rclone copy --transfers 16` trong `bootstrap.sh`.

@@ -18,6 +18,7 @@
 *.mov
 *.wav
 *.mp3
+!assets/voice_previews/**/*.mp3
 
 # Python & Node
 __pycache__/
@@ -36,3 +37,7 @@ Thumbs.db
 
 # Local scratch & agent working files
 .scratch/
+
+# Generated outputs (keep folder tracked, ignore generated artifacts)
+outputs/*
+!outputs/.gitkeep

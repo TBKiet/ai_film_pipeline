@@ -46,3 +46,4 @@ Trước khi lên kế hoạch hoặc viết code trong bất kỳ phiên mới 
 - `.agents/rules/04-losslesscut-editor-ffmpeg.md` *(model_decision)* — Luật thiết kế Phòng Cắt Dựng kiểu LosslessCut & FFmpeg `-14 LUFS`.
 - `.agents/rules/05-vietnamese-ui-and-coding-style.md` *(model_decision)* — Quy chuẩn UI Tiếng Việt, Next.js/TS & Python/FastAPI.
 - `.agents/rules/06-memory-protocol.md` *(always_on)* — Quy trình đọc và cập nhật bộ nhớ sau mỗi cột mốc.
+- `.agents/rules/07-operations-output-and-git.md` *(always_on)* — Quy tắc vận hành Vast.ai (chỉ `STOP`, không tự `DESTROY`), lưu output vào `outputs/` trong repo và commit + push sau mỗi thay đổi.
