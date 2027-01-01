@@ -584,6 +584,17 @@ export interface ScriptBrief {
   notes: string;
 }
 
+export interface VoicePresetItem {
+  voice_id: string;
+  label: string;
+  featured: boolean;
+  gender: string;
+  region: string;
+  style: string;
+  duration_sec: number;
+  preview_url: string | null;
+}
+
 export interface ScriptFact {
   id: string;
   claim: string;

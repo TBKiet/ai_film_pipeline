@@ -10,11 +10,12 @@ from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.api.config import Settings
+from apps.api.config import REPO_ROOT, Settings
 from apps.api.db.models import Episode, Series, Shot, StylePack, StylePackVersion, Theme
 from apps.api.modules.dag_engine.catalog import (
     GraphTemplateId,
@@ -44,6 +45,7 @@ from apps.api.modules.script_stage.schemas import (
     TimingReport,
 )
 from apps.api.modules.script_stage.tts_timing import (
+    VoiceResolutionError,
     compute_lines_hash,
     measure_screenplay_timing,
 )
@@ -288,6 +290,58 @@ async def _ensure_neutral_style_pack(session: AsyncSession) -> tuple[Theme, Styl
     return theme, ver
 
 
+_VOICE_PREVIEW_DIR = REPO_ROOT / "assets" / "voice_previews" / "vieneu_v3"
+
+
+def _load_voice_catalog() -> list[dict[str, Any]]:
+    cat_path = _VOICE_PREVIEW_DIR / "catalog.json"
+    if not cat_path.is_file():
+        return []
+    try:
+        data = json.loads(cat_path.read_text(encoding="utf-8"))
+        return data.get("voices", []) if isinstance(data.get("voices"), list) else []
+    except Exception:
+        return []
+
+
+@router.get("/voices")
+async def list_preset_voices() -> list[dict[str, Any]]:
+    """Danh sách giọng đọc preset VieNeu-TTS v3 kèm đường dẫn nghe thử MP3."""
+    voices = _load_voice_catalog()
+    out: list[dict[str, Any]] = []
+    for v in voices:
+        fname = str(v.get("filename") or "").strip()
+        out.append(
+            {
+                "voice_id": str(v.get("voice_id") or "").strip(),
+                "label": str(v.get("label") or v.get("voice_id") or "").strip(),
+                "featured": bool(v.get("featured", False)),
+                "gender": str(v.get("gender") or ""),
+                "region": str(v.get("region") or ""),
+                "style": str(v.get("style") or ""),
+                "duration_sec": float(v.get("duration_sec") or 0.0),
+                "preview_url": (
+                    f"/api/v1/script-studio/voices/audio/{fname}"
+                    if fname and (_VOICE_PREVIEW_DIR / fname).is_file()
+                    else None
+                ),
+            }
+        )
+    return out
+
+
+@router.get("/voices/audio/{filename}")
+async def get_voice_preview_audio(filename: str) -> FileResponse:
+    """Phát file MP3 nghe thử giọng đọc (chỉ cho phép tệp có trong catalog.json)."""
+    allowed = {str(v.get("filename") or "") for v in _load_voice_catalog()}
+    if filename not in allowed:
+        raise HTTPException(status_code=404, detail="Không tìm thấy file nghe thử giọng đọc.")
+    target = (_VOICE_PREVIEW_DIR / filename).resolve()
+    if not target.is_file() or target.parent != _VOICE_PREVIEW_DIR.resolve():
+        raise HTTPException(status_code=404, detail="File nghe thử không tồn tại trên đĩa.")
+    return FileResponse(path=str(target), media_type="audio/mpeg", filename=filename)
+
+
 @router.get("/sessions")
 async def list_script_sessions(request: Request) -> list[dict[str, Any]]:
     root = _root_dir(request)
@@ -379,6 +433,15 @@ async def run_script_session(session_id: str, request: Request) -> dict[str, Any
         reason_vi = exc.reason
     except EpisodeRejected as exc:
         raise HTTPException(status_code=409, detail=f"Phiên đã bị từ chối ở {exc.gate}: {exc.note}") from exc
+    except VoiceResolutionError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Giọng đọc trong Concept chưa khớp preset VieNeu-TTS. "
+                "Vui lòng chọn lại giọng từ danh sách preset ở Cổng G1 rồi lưu lại. "
+                f"({exc})"
+            ),
+        ) from exc
     except Exception as exc:
         raise HTTPException(
             status_code=422, detail=f"Lỗi khi chạy biên kịch AI: {cfg.redact_secrets(str(exc))}"
@@ -486,6 +549,20 @@ async def decide_script_gate(
             except NeedsReview as exc:
                 paused_at_gate = exc.gate
                 reason_vi = exc.reason
+            except VoiceResolutionError as exc:
+                raise HTTPException(
+                    status_code=422,
+                    detail=(
+                        "Giọng đọc trong Concept chưa khớp preset VieNeu-TTS. "
+                        "Vui lòng chọn lại giọng từ danh sách preset ở Cổng G1 rồi bấm Duyệt lại. "
+                        f"({exc})"
+                    ),
+                ) from exc
+            except Exception as exc:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"Lỗi khi chạy AI sau quyết định {req.gate}: {cfg.redact_secrets(str(exc))}",
+                ) from exc
 
     state = _inspect_session_state(ep_dir, cfg)
     return {

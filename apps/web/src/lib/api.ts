@@ -35,6 +35,7 @@ import type {
   ThemeItem,
   TuningEvaluationsResponse,
   VastOfferItem,
+  VoicePresetItem,
   WsStudioEvent,
 } from "@/types/studio";
 
@@ -748,6 +749,10 @@ export function createEpisodeWebSocket(
 // =========================================================================
 // PHÒNG BIÊN KỊCH AI HUMAN-IN-THE-LOOP (/api/v1/script-studio)
 // =========================================================================
+
+export function fetchScriptVoices(): Promise<VoicePresetItem[]> {
+  return apiRequest("/script-studio/voices");
+}
 
 export function fetchScriptSessions(): Promise<ScriptSessionSummary[]> {
   return apiRequest("/script-studio/sessions");

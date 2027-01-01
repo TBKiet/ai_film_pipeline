@@ -40,7 +40,7 @@ class _StubScriptLLM(LLMProviderAdapter):
                                 "name": "Minh",
                                 "appearance": "Nam 28 tuổi, dáng gầy",
                                 "costume": "Áo khoác vải sẫm",
-                                "voice": "Hải Đăng",
+                                "voice": "Giọng nghiêm túc, hơi cứng nhắc.",
                                 "appearance_en": "28yo Vietnamese man",
                                 "costume_en": "dark cotton jacket",
                             }
@@ -161,6 +161,13 @@ def test_script_studio_hitl_full_flow_with_and_without_style_pack(tmp_path: Path
     app.state.script_tts_synthesizer = _fake_tts
 
     with TestClient(app) as client:
+        # 0. Danh sách giọng đọc preset + preview MP3
+        voices_res = client.get("/api/v1/script-studio/voices")
+        assert voices_res.status_code == 200
+        voices = voices_res.json()
+        assert len(voices) > 0
+        assert voices[0]["preview_url"]
+
         # 1. Tạo kịch bản hoàn toàn mới (không cần Theme / Style Pack) + auto_run -> dừng ở G1
         res = client.post(
             "/api/v1/script-studio/sessions",
@@ -176,6 +183,9 @@ def test_script_studio_hitl_full_flow_with_and_without_style_pack(tmp_path: Path
         sid = st["session_id"]
         assert st["stage_status"] == "NEEDS_G1"
         assert len(st["concepts"]) == 3
+        # LLM trả chuỗi mô tả tự do phải được tự chuẩn hóa về preset voice hợp lệ
+        valid_ids = {v["voice_id"] for v in voices}
+        assert st["concepts"][0]["characters"][0]["voice"] in valid_ids
 
         # 2. Góp ý Revise ở G1 -> lưu lịch sử và AI sinh lại 3 concept
         rev_g1 = client.post(
