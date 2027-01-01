@@ -176,7 +176,8 @@ Tài liệu này là quy chuẩn kỹ thuật chính thức cho kho mã nguồn 
 
 ## 16. Documentation Standards
 
+- `[Enforced]` Sau **mỗi lần thay đổi** (code, schema, API, DAG node, workflow, lệnh chạy hoặc rule), agent **MUST** rà soát và cập nhật đồng bộ các tài liệu (`README.md`, `PROJECT_RULES.md`, `AGENTS.md`, `docs/ARCHITECTURE.md`, `docs/DEVELOPMENT.md`, `docs/TESTING.md`, `docs/01..08`, `.agents/rules/*`) và bộ nhớ (`.agents/memory/*`) bị ảnh hưởng trước khi commit & push (Rule 06 & Rule 07).
 - `[Enforced]` Thay đổi quyết định kiến trúc, tech stack hoặc model mặc định **MUST** ghi thành mục ADR mới trong `.agents/memory/project-context.md` (Rule 06).
-- `[Enforced]` Hoàn thành cột mốc quan trọng **MUST** cập nhật `.agents/memory/current-state.md`.
+- `[Enforced]` Hoàn thành thay đổi có tác động tới trạng thái dự án hoặc cột mốc **MUST** cập nhật `.agents/memory/current-state.md`.
 - `[Enforced]` Thay đổi bảng DB hoặc REST/WS API **MUST** đồng bộ với `docs/04-database-and-api-spec.md` và `docs/ARCHITECTURE.md`.
 - `[Enforced]` Giữ tách biệt vai trò tài liệu: `AGENTS.md` (cách agent làm việc), `PROJECT_RULES.md` (luật kỹ thuật), `docs/` (kiến trúc, dev, test, spec chi tiết), `.agents/skills/` (quy trình tác vụ chuyên sâu).

@@ -16,9 +16,9 @@ description: Kích hoạt khi viết mã nguồn Frontend (Next.js, React, TypeS
    - Quản lý trạng thái toàn cục (Node Graph, Editor Segments, GPU Live Telemetry) bằng **Zustand**; cập nhật tiến độ real-time qua WebSocket có cơ chế tự reconnect.
    - Đảm bảo Responsive sạch sẽ và cỡ chữ tối thiểu dễ đọc (`>= 12px`).
 3. **Backend (Python 3.11+ + FastAPI + SQLAlchemy Async):**
-   - Kiến trúc modular rõ ràng theo `apps/api/modules/` (`themes_packs`, `dag_engine`, `llm_director`, `vast_ssh`, `comfy_client`, `editor_ffmpeg`, `lora_trainer`).
+   - Kiến trúc modular rõ ràng theo `apps/api/modules/` (**11 modules:** `themes_packs`, `dag_engine`, `llm_director`, `script_stage`, `cinematic_editor`, `video_qa`, `lip_sync`, `vast_ssh`, `comfy_client`, `editor_ffmpeg`, `lora_trainer`).
    - Mọi request/response đều kiểm định bằng **Pydantic v2**; mọi thay đổi DB đều đi qua **Alembic migration**.
-   - Gọi LLM luôn đi qua interface `LLMProviderAdapter` (mặc định **Google Gemini API**), có retry backoff và ghi log chi phí token vào `episodes.total_llm_cost_usd`.
-   - Mọi tiến trình nặng (ComfyUI, FFmpeg render, Train LoRA) chạy bất đồng bộ qua Job Queue, không block event loop của FastAPI.
+   - Gọi LLM luôn đi qua interface `LLMProviderAdapter` (mặc định **OpenAI API** theo `ADR-009`, giữ `GeminiRESTAdapter` dự phòng), có retry backoff và ghi log chi phí token vào `cost_ledger` / `episodes.total_llm_cost_usd`.
+   - Mọi tiến trình nặng (ComfyUI, FFmpeg render, Train LoRA) chạy bất đồng bộ qua `PersistentJobQueue`, không block event loop của FastAPI.
 4. **Kiểm Chứng Trước Khi Xong Task:**
    - Luôn chạy type-check (`tsc --noEmit` / lint), kiểm tra cú pháp/test đơn vị cho các module vừa sửa trước khi báo hoàn thành.

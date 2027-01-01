@@ -2,7 +2,7 @@
 
 Tài liệu này định nghĩa chi tiết kiến trúc thực thi cho **Tab 1 — Bảng Luồng Node**, đảm bảo đạt đúng 2 tiêu chí:
 1. **Linh hoạt & mạnh mẽ như ComfyUI:** Các khối nối dây trực tiếp với nhau, mỗi khối nhận Input thực tế từ dây nối, tự triển khai xử lý để sinh ra Output cụ thể, lưu Output tại chỗ và truyền (feed) sang khối tiếp theo.
-2. **Đơn giản, thuần tiếng Việt cho người làm phim:** Ẩn hoàn toàn tầng kỹ thuật rối rắm (KSampler, Latent, CLIP, VAE) ở chế độ mặc định; toàn bộ 1 tập phim 15–20 giây chỉ gói gọn trong **6–9 khối sáng tạo trực quan**.
+2. **Đơn giản, thuần tiếng Việt cho người làm phim:** Ẩn hoàn toàn tầng kỹ thuật rối rắm (KSampler, Latent, CLIP, VAE) ở chế độ mặc định; toàn bộ 1 tập phim 15–20 giây được tổ chức bằng **9 khối sáng tạo cốt lõi** (cùng **4 khối mở rộng** cho Lip-Sync, QA & dựng điện ảnh — tổng **13 khối chuẩn** trong `apps/api/modules/dag_engine/catalog.py`).
 
 ---
 
@@ -20,19 +20,23 @@ Mỗi cổng Input (trái) và Output (phải) mang đúng 1 kiểu dữ liệu 
 
 ---
 
-## 2. Danh mục 9 Khối Sáng Tạo Chuẩn (Node Catalog)
+## 2. Danh mục 13 Khối Sáng Tạo Chuẩn (Node Catalog)
 
 | Nhóm | Loại Khối (`node_type`) | Cổng Vào (Inputs) | Cổng Ra (Outputs) | Runner Thực Thi (Backend) |
 | :--- | :--- | :--- | :--- | :--- |
-| **Đầu vào** | `script` — Kịch Bản Tập | *(Không)* | `out_script` (`text`) | Local State Validator (đếm từ/thời lượng) |
-| **Đầu vào** | `stylepack` — Gói Phong Cách VN | *(Không)* | `out_style` (`style`) | Style Pack Vault Resolver (đọc DB + Ontology) |
+| **Đầu vào** | `script` — Kịch Bản Tập | *(Không)* | `out_script` (`text`) | Local State Validator (đếm từ/thời lượng, hỗ trợ cầu nối `script_stage`) |
+| **Đầu vào** | `stylepack` — Gói Phong Cách VN | *(Không)* | `out_style` (`style`) | Style Pack Vault Resolver (đọc DB + Ontology + LoRA `trained`/`validated`) |
 | **Đầu vào** | `ref_image` — Ảnh Mẫu (Ref) | *(Không)* | `out_img` (`image`) | R2 Asset Resolver (ảnh upload hoặc từ Ref Bank) |
 | **Đầu vào** | `prompt_card` — Thẻ Prompt / Góc Máy | *(Không)* | `out_prompt` (`text`) | Local Modifier Builder |
-| **Xử lý AI** | `ai_director` — AI Phân Cảnh | `in_script*` (`text`), `in_style*` (`style`), `in_extra` (`text`) | `out_shots` (`text`), `out_narration` (`text`) | **Gemini API** (chia 3–5 cảnh + biên dịch Ontology VN→EN) |
-| **Xử lý AI** | `gen_keyframe` — Tạo Ảnh Khung Hình | `in_prompt*` (`text`), `in_style` (`style`), `in_ref` (`image`) | `out_kf` (`image`) | **Vast.ai A100 ComfyUI** (`Qwen-Image v1` + LoRA RAM-disk) + Gemini Vision QA |
-| **Xử lý AI** | `gen_video` — Quay Video AI | `in_kf*` (`image`), `in_prompt` (`text`), `in_style` (`style`) | `out_vid` (`video`) | **Vast.ai A100 ComfyUI** (`Wan 2.2 A14B I2V` hoặc `LTX-2.5` nháp) |
-| **Xử lý AI** | `gen_audio` — Giọng Đọc & Âm Thanh | `in_text*` (`text`), `in_vid` (`video`) | `out_aud` (`audio`) | **Vast.ai A100** (`VieNeu-TTS v3` + `MMAudio` + Forced Alignment `.SRT`) |
-| **Xuất phim** | `post_export` — Ghép Phim & Xuất MP4 | `in_vid*` (`video`, hỗ trợ nhiều dây gộp), `in_aud` (`audio`), `in_style` (`style`) | *(Lưu Timeline & MP4)* | **FFmpeg Auto-Assembler** → đồng bộ sang Phòng Cắt Dựng LosslessCut (Tab 4) |
+| **Xử lý AI** | `ai_director` — AI Phân Cảnh | `in_script*` (`text`), `in_style*` (`style`), `in_extra` (`text`) | `out_shots` (`text`), `out_narration` (`text`) | **`LLMProviderAdapter`** (OpenAI mặc định / Gemini dự phòng — chia cảnh + Continuity Bible + biên dịch Ontology VN→EN) |
+| **Xử lý AI** | `gen_keyframe` — Tạo Ảnh Khung Hình | `in_prompt*` (`text`), `in_style` (`style`), `in_ref` (`image`) | `out_kf` (`image`) | **Vast.ai A100 ComfyUI** (`Qwen-Image v1` / `Qwen-Image-Edit-2511` + LoRA RAM-disk) |
+| **Xử lý AI** | `gen_video` — Quay Video AI | `in_kf*` (`image`), `in_prompt` (`text`), `in_style` (`style`), `in_aud` (`audio`) | `out_vid` (`video`) | **Vast.ai A100 ComfyUI** (`Wan 2.2 A14B I2V`, hỗ trợ Audio-First `in_aud`) |
+| **Xử lý AI** | `gen_audio` — Giọng Đọc & Âm Thanh | `in_text*` (`text`), `in_vid` (`video`), `in_style` (`style`) | `out_aud` (`audio`) | `VieNeu-TTS v3` + SFX `COMMERCIAL_SAFE` mặc định (`MMAudio` chỉ khi bật non-commercial) + Forced Alignment `.SRT` |
+| **Xử lý AI** | `lip_sync` — Đồng Bộ Khẩu Hình | `in_vid*` (`video`), `in_aud*` (`audio`), `in_style` (`style`) | `out_vid` (`video`) | **InfiniteTalk** mặc định (`ADR-014`) đồng bộ khẩu hình tiếng Việt |
+| **Kiểm định** | `shot_qa` — Kiểm Định Từng Cảnh | `in_vid*` (`video`), `in_prompt` (`text`) | `out_vid` (`video`) | Deterministic Video QA (OpenCV/FFprobe) + Structured AI QA 6 trục |
+| **Biên tập** | `cinematic_edit` — Kế Hoạch Dựng Điện Ảnh | `in_vid*` (`video`), `in_aud` (`audio`) | `out_vid` (`video`) | `cinematic_editor` (nhịp dựng, chuyển cảnh `HARD_CUT`/`SHORT_DISSOLVE`, J-cut) |
+| **Xuất phim** | `post_export` — Ghép Phim & Xuất MP4 | `in_vid*` (`video`, Fan-In), `in_aud` (`audio`, Fan-In), `in_style` (`style`) | `out_vid` (`video`) | **FFmpeg Auto-Assembler** (`-14 LUFS`, `48000 Hz`) → đồng bộ sang Phòng Cắt Dựng LosslessCut |
+| **Kiểm định** | `episode_qa` — Kiểm Định Toàn Tập | `in_vid*` (`video`) | *(Báo cáo QA toàn tập)* | Temporal/AV-sync/Subtitle QA trên bản dựng cuối |
 
 *(Ký hiệu `*`: Cổng bắt buộc phải có dây nối mới được phép chạy; nếu thiếu, Node báo lỗi rõ ràng ngay trên giao diện.)*
 

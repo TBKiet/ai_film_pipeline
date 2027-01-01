@@ -48,7 +48,7 @@ Tài liệu này tổng hợp kết quả phân tích thị trường công cụ
 | **Ngữ cảnh dài (Series 20–50 tập + Tư liệu)** | 1M+ token, giá mềm | 1M token | Có hệ số tăng giá vượt ngưỡng context |
 | **Ước tính chi phí / 1 tập 20 giây** | **~$0.002 – $0.006 / tập** | ~$0.008 – $0.020 / tập | ~$0.005 – $0.015 / tập |
 
-**Chốt kiến trúc:** Dùng **Google Gemini API** làm mặc định (1 API key lo trọn gói Biên kịch + Prompt Compiler + Auto-Caption Dataset + Vision/Video QA lỗi văn hóa), đồng thời thiết kế qua `LLMProviderAdapter` để sẵn sàng cắm thêm Claude Sonnet khi muốn nâng tầm lời bình văn học.
+**Chốt kiến trúc:** Thiết kế toàn bộ tầng LLM qua `LLMProviderAdapter`. Ban đầu chọn **Google Gemini API** (`ADR-006`), sau đó từ Sprint 0 chuyển mặc định vận hành sang **OpenAI API** (`gpt-4.1-mini` / `gpt-4.1`, tách 4 frame FFmpeg cho Video QA — xem `ADR-009`), đồng thời vẫn giữ nguyên `GeminiRESTAdapter` làm phương án dự phòng. Về Lip-Sync, đã chốt **InfiniteTalk** (Apache-2.0, `ADR-014`) làm mặc định; về SFX, `MMAudio` (`CC-BY-NC-4.0`) chỉ bật ở chế độ `MMAUDIO_NONCOMMERCIAL` (`ADR-010`).
 
 ---
 

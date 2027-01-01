@@ -25,4 +25,4 @@ Tham chiếu đầy đủ: `docs/03-node-graph-dataflow-engine.md`.
    - Cổng `in_vid` của khối `post_export` phải hỗ trợ nhận **nhiều dây Video song song** từ các nhánh độc lập.
    - Khi chạy `run-all`, gom thứ tự theo pha (`P0_LLM` → `P1_IMAGE` → `P2_VIDEO` → `P3_AUDIO` → `P4_FFMPEG`) để tối ưu throughput trên A100.
 5. **Đơn Giản Cho Đạo Diễn:**
-   - Không tách nhỏ thành các node kỹ thuật kiểu ComfyUI thô (`KSampler`, `VAEDecode`, `CLIPTextEncode`). Giữ mức khối sáng tạo cao (9 khối chuẩn); chỉ hiện Seed/Steps/LoRA Strength khi người dùng bật **Chế độ Kỹ thuật**.
+   - Không tách nhỏ thành các node kỹ thuật kiểu ComfyUI thô (`KSampler`, `VAEDecode`, `CLIPTextEncode`). Giữ mức khối sáng tạo cao (**13 khối chuẩn** gồm 9 khối lõi + 4 khối mở rộng `lip_sync`, `shot_qa`, `cinematic_edit`, `episode_qa` trong `catalog.py`); chỉ hiện Seed/Steps/LoRA Strength khi người dùng bật **Chế độ Kỹ thuật**.

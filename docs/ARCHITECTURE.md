@@ -174,7 +174,6 @@ Chi tiết đầy đủ nằm tại [.agents/memory/project-context.md](../.agen
 - **Redis Queue chưa thay thế hoàn toàn SQL Queue:** Biến `REDIS_URL` đã được khai báo trong `.env.example` & `config.py`, nhưng hàng đợi job bền bỉ hiện tại (`PersistentJobQueue`) vận hành trực tiếp trên bảng `render_jobs` của PostgreSQL/SQLite.
 - **Không có CI/CD tự động trong repo:** Hiện chưa có thư mục `.github/workflows/`; việc chạy `pytest` và `pnpm typecheck` được thực hiện cục bộ.
 - **Frontend chưa có bộ test tự động & linter:** `apps/web/package.json` hiện chỉ có `dev`, `build`, `start`, `typecheck` (chưa cấu hình ESLint/Vitest/Playwright).
-- **Lệch tài liệu spec cũ vs thực tế:** Một số tài liệu thiết kế ban đầu (`docs/01`..`05`) ghi nhận 9 khối DAG, 10 bảng DB hoặc Gemini mặc định, trong khi mã nguồn hiện tại đã mở rộng lên **13 khối DAG**, **16 bảng ORM** và **OpenAI mặc định** (`ADR-009` → `ADR-014`).
 
 ---
 

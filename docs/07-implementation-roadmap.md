@@ -45,6 +45,8 @@ vn-film-studio/
 
 ---
 
+> **Trạng thái hiện tại:** Toàn bộ **Sprint 0 → Sprint 5** cùng các đợt gia cố Đợt 1–3, `script_stage`, `cinematic_editor`, `video_qa` và `InfiniteTalk` đã hoàn tất (xem chi tiết tại [.agents/memory/current-state.md](../.agents/memory/current-state.md) và hướng dẫn chạy hiện tại tại [docs/DEVELOPMENT.md](DEVELOPMENT.md)).
+
 ## 2. Lộ Trình Triển Khai Chi Tiết Theo Sprint
 
 | Sprint | Thời gian | Mục tiêu trọng tâm | Hạng mục triển khai cụ thể | Tiêu chí Nghiệm thu (DoD) |
@@ -65,9 +67,14 @@ vn-film-studio/
 DATABASE_URL="postgresql+asyncpg://postgres:postgres@localhost:5432/vnfilm_studio"
 REDIS_URL="redis://localhost:6379/0"
 
-# === 2. Google Gemini API (Biên kịch, Prompt Compiler, Auto-Caption & Vision/Video QA) ===
-LLM_PROVIDER="gemini"
-GEMINI_API_KEY="AIza..."
+# === 2. LLM API (Biên kịch, Prompt Compiler, Auto-Caption & Vision/Video QA) ===
+LLM_PROVIDER="openai"
+OPENAI_API_KEY=""
+OPENAI_MODEL_FAST="gpt-4.1-mini"
+OPENAI_MODEL_DIRECTOR="gpt-4.1"
+
+# Dự phòng: Google Gemini API (qua cùng LLMProviderAdapter)
+GEMINI_API_KEY=""
 GEMINI_MODEL_FAST="gemini-3.8-flash"
 GEMINI_MODEL_DIRECTOR="gemini-3.1-pro"
 
@@ -80,11 +87,12 @@ R2_BUCKET_VAULT="vnfilm-studio-vault"
 R2_ENDPOINT_URL="https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com"
 
 # === 4. Vast.ai NVIDIA A100 80GB SSH ===
-VAST_API_KEY="..."
+VAST_API_KEY=""
+VAST_WORKER_IMAGE="baokiet/vnfilm-a100-comfy:v1"
 VAST_SSH_PRIVATE_KEY_PATH="~/.ssh/vnfilm_vast_ed25519"
-VAST_DEFAULT_DISK_GB=250
-VAST_IDLE_TIMEOUT_MIN=15
-VAST_DAILY_BUDGET_CAP_USD=20.00
+VAST_DEFAULT_DISK_GB="250"
+VAST_IDLE_TIMEOUT_MIN="15"
+VAST_DAILY_BUDGET_CAP_USD="20.00"
 
 # === 5. Bảo mật IP Vault (Mã hóa AES-256 LoRA trên R2) ===
 VAULT_AES256_MASTER_KEY="<32-byte-base64-secret>"

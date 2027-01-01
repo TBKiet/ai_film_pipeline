@@ -17,6 +17,7 @@ Mọi AI Agent làm việc trên dự án **BẮT BUỘC** tuân thủ 3 quy t�
    - **KHÔNG lưu file output ra bên ngoài repo** (như `~/Downloads`, `~/Desktop`, `/tmp`...).
    - Thư mục `outputs/` đã được cấu hình trong `.gitignore` (chỉ giữ `outputs/.gitkeep`) để tránh đẩy các file media dung lượng lớn lên Git.
 
-3. **Commit Và Push Sau Mỗi Thay Đổi:**
-   - Sau khi hoàn thành mỗi thay đổi (sửa code, thêm tính năng, cập nhật rule/tài liệu, sửa lỗi...) và đã kiểm tra hoạt động ổn định, **luôn thực hiện `git commit` và `git push`** lên remote ngay sau đó.
+3. **Cập Nhật Docs/Memory, Commit Và Push Sau Mỗi Thay Đổi:**
+   - Trước khi commit mỗi thay đổi (sửa code, thêm tính năng, đổi schema/API/DAG/workflow, cập nhật rule/tài liệu, sửa lỗi...), **kiểm tra và cập nhật các file docs và `.agents/memory/` bị ảnh hưởng theo Rule 06**.
+   - Sau khi đã kiểm tra hoạt động ổn định, **luôn thực hiện `git commit` và `git push`** lên remote ngay sau đó.
    - Chỉ stage (`git add`) đúng các file thuộc phạm vi thay đổi hiện tại; kiểm tra `git status` để chắc chắn không commit nhầm file bí mật (`.env`, SSH key...) hoặc file media nặng.

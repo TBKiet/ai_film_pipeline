@@ -6,6 +6,8 @@ Tài liệu này mô tả kiến trúc phân tầng của hệ thống **Phim Tr
 
 ## 1. Sơ đồ Kiến trúc Tổng thể (System Topology)
 
+> **Đồng bộ hiện tại:** Sơ đồ chi tiết theo mã nguồn mới nhất (11 backend modules, 13 khối DAG, 16 bảng PostgreSQL, 7 màn hình Web Studio) xem tại [docs/ARCHITECTURE.md](ARCHITECTURE.md).
+
 ```mermaid
 flowchart LR
     subgraph ClientZone["Giao Diện Web 100% Tiếng Việt (Next.js + React)"]
@@ -19,11 +21,11 @@ flowchart LR
     subgraph ControlPlane["Control Plane (Local / VPS nhẹ — FastAPI)"]
         API["FastAPI REST + WebSocket Hub"]
         DAG["DAG Dataflow Executor\n(Lazy Upstream + Cache Hash + Stale)"]
-        Director["LLM Adapter (Google Gemini API)\nBiên kịch + Prompt Compiler + Vision QA"]
+        Director["LLM Adapter (OpenAI mặc định / Gemini dự phòng)\nBiên kịch + Prompt Compiler + Vision QA"]
         VaultSvc["Style Pack Vault Service\n(Versioning + Mã hóa AES-256 LoRA)"]
         PostSvc["FFmpeg / FFprobe Engine\n(Lossless -c copy + Smart Cut + Master LUT/-14 LUFS)"]
         SSHMgr["Vast.ai API & AsyncSSH Manager\n(Tunnel + RAM-Disk Sync + Auto-Stop)"]
-        DB[("PostgreSQL 16\n10 Bảng Lõi Data-Driven")]
+        DB[("PostgreSQL 16\n16 Bảng Data-Driven (Alembic)")]
     end
 
     subgraph StoragePlane["Cloudflare R2 (Egress $0)"]
@@ -34,7 +36,7 @@ flowchart LR
     subgraph WorkerPlane["Inference Plane — Vast.ai NVIDIA A100 80GB"]
         RAM["RAM-Disk /dev/shm/vault_loras\n(Chứa LoRA giải mã tạm trong RAM)"]
         Disk["Local NVMe /data/models (250-300GB)\nCache Base Models khi Stop"]
-        Comfy["ComfyUI Headless API (:8188)\nWan 2.2 + Qwen-Image + VieNeu-TTS + MMAudio"]
+        Comfy["ComfyUI Headless API (:8188)\nWan 2.2 + Qwen-Image + InfiniteTalk + VieNeu-TTS"]
         Trainer["LoRA Trainer\n(ai-toolkit / musubi-tuner)"]
     end
 
@@ -101,6 +103,8 @@ Host trên Vast.ai thuộc sở hữu của bên thứ 3. Để bảo vệ tuy�
 4. Trước khi **Stop** hoặc **Destroy** instance (hoặc khi hết phiên idle), SSH Manager tự động xóa trắng `/dev/shm/vault_loras`.
 
 ### 3.4. Quy trình Kết nối SSH & Chống Quên Tắt Máy
+
+> **Đồng bộ hiện tại:** Sơ đồ chi tiết theo mã nguồn mới nhất (11 backend modules, 13 khối DAG, 16 bảng PostgreSQL, 7 màn hình Web Studio) xem tại [docs/ARCHITECTURE.md](ARCHITECTURE.md).
 
 ```mermaid
 sequenceDiagram

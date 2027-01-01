@@ -20,22 +20,25 @@
 
 | Tài liệu | Nội dung chính |
 | :--- | :--- |
-| [docs/01-market-research-and-models.md](docs/01-market-research-and-models.md) | Phân tích ComfyUI, DramaClaw, Moyin Creator, Cinecode, Awesome-Seedance, LosslessCut; so sánh Model (Wan 2.2, Qwen-Image, VieNeu-TTS, MMAudio), chọn **Gemini API** và tính toán chi phí **Vast.ai A100 80GB**. |
-| [docs/02-system-architecture.md](docs/02-system-architecture.md) | Kiến trúc tổng thể (Clean-room V1 nội bộ, sẵn sàng mở rộng bảo vệ IP), chiến lược **Cloudflare R2 (2 Buckets, Egress $0)**, quy hoạch **80GB VRAM Zero-Swap** và **RAM-Disk LoRA Vault** qua SSH trên Vast.ai. |
-| [docs/03-node-graph-dataflow-engine.md](docs/03-node-graph-dataflow-engine.md) | Thiết kế chi tiết **DAG Dataflow Node Graph**: 5 loại cổng định kiểu màu, cơ chế chạy từng khối (Lazy Upstream Execution), lan truyền trạng thái `STALE`, caching theo `input_hash` và rẽ nhánh song song (Fan-out/Fan-in). |
-| [docs/04-database-and-api-spec.md](docs/04-database-and-api-spec.md) | Toàn bộ **PostgreSQL Schema V1 (DDL SQL 10 bảng)** không hardcode chủ đề (`brief_schema_json`) + **REST API & WebSocket Contracts**. |
+| [AGENTS.md](AGENTS.md) & [PROJECT_RULES.md](PROJECT_RULES.md) | Quy trình vận hành AI Coding Agent và bộ quy tắc kỹ thuật bắt buộc (16 mục). |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Bản đồ kiến trúc thực tế hiện tại (11 backend modules, 13 khối DAG, 16 bảng PostgreSQL, 7 routes Web Studio). |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) & [docs/TESTING.md](docs/TESTING.md) | Cài đặt môi trường, `.env`, lệnh chạy local, typecheck, build và bộ test `pytest` (105 test cases). |
+| [docs/01-market-research-and-models.md](docs/01-market-research-and-models.md) | Phân tích ComfyUI, DramaClaw, Moyin Creator, Cinecode, Awesome-Seedance, LosslessCut; so sánh Model (`Wan 2.2`, `Qwen-Image`, `InfiniteTalk`, `VieNeu-TTS`, `MMAudio`), chọn LLM Adapter và tính toán chi phí **Vast.ai A100 80GB**. |
+| [docs/02-system-architecture.md](docs/02-system-architecture.md) | Kiến trúc tổng thể (Clean-room V1 nội bộ, sẵn sàng mở rộng bảo vệ IP), chiến lược **Cloudflare R2 (2 Buckets, Egress $0)**, quy hoạch **80GB VRAM** và **RAM-Disk LoRA Vault** qua SSH trên Vast.ai. |
+| [docs/03-node-graph-dataflow-engine.md](docs/03-node-graph-dataflow-engine.md) | Thiết kế chi tiết **DAG Dataflow Node Graph**: 5 loại cổng định kiểu màu, **13 khối sáng tạo chuẩn**, Lazy Upstream Execution, lan truyền trạng thái `STALE`, caching theo `input_hash` và rẽ nhánh song song (Fan-out/Fan-in). |
+| [docs/04-database-and-api-spec.md](docs/04-database-and-api-spec.md) | Toàn bộ **PostgreSQL Schema V1 (16 bảng ORM + 3 Alembic migrations)** không hardcode chủ đề (`brief_schema_json`) + **REST API & WebSocket Contracts**. |
 | [docs/05-video-editor-losslesscut-spec.md](docs/05-video-editor-losslesscut-spec.md) | Kiến trúc **Module Edit Video lấy cảm hứng LosslessCut**: Segments List, Keyframe/Waveform Timeline, Stream Manager, Snapshot-to-Ref, Live FFmpeg Command và pipeline xuất 2 chế độ (Lossless vs Master `-14 LUFS`). |
-| [docs/06-pilot-dien-bien-phu-1954.md](docs/06-pilot-dien-bien-phu-1954.md) | Đặc tả dữ liệu mẫu **Pilot Pack #1: Trận Điện Biên Phủ (1954)** — ranh giới lịch sử 1954 vs 1968/Trung Hoa, Từ điển Ontology, công thức Dataset 60 ảnh train LoRA A100 và kịch bản test 20 giây. |
+| [docs/06-pilot-dien-bien-phu-1954.md](docs/06-pilot-dien-bien-phu-1954.md) & [docs/08-pilot-thi-tu-tai-dai-viet.md](docs/08-pilot-thi-tu-tai-dai-viet.md) | Đặc tả dữ liệu mẫu **Pilot Pack #1: Trận Điện Biên Phủ (1954)** và **Pilot Thi Tú Tài — Khoa Cử Đại Việt (9:16)**. |
 | [docs/07-implementation-roadmap.md](docs/07-implementation-roadmap.md) | Cấu trúc thư mục Monorepo, lộ trình triển khai **Sprint 0 → Sprint 5** và danh sách biến môi trường / API Keys cần chuẩn bị. |
 
 ---
 
 ## 3. Tóm tắt Tech Stack Chốt cho V1
 
-- **Frontend (100% Tiếng Việt):** Next.js (React + TypeScript) + Tailwind CSS + Zustand + `@xyflow/react` (Node Graph kiểu ComfyUI) + Custom HTML5/Canvas Player (Phòng Cắt Dựng kiểu LosslessCut).
-- **Backend Orchestrator:** Python FastAPI + PostgreSQL 16 + SQLAlchemy/Alembic + Job Queue (Redis/Huey) + `asyncssh` (SSH Tunnel Vast.ai) + FFmpeg/FFprobe.
-- **LLM Đạo diễn, Prompt Compiler & Vision/Video QA:** **Google Gemini API** (`Gemini 3.8 Flash` / `Gemini 4 Hydrogen` + `Gemini 3.1 Pro`) thông qua lớp Adapter dễ mở rộng.
-- **Cloud GPU Inference & LoRA Training:** **Vast.ai NVIDIA A100 80GB VRAM** qua SSH (ComfyUI Headless: `Wan 2.2 A14B`, `Qwen-Image v1`, `VieNeu-TTS v3`, `MMAudio`, `ai-toolkit`, `musubi-tuner`).
+- **Frontend (100% Tiếng Việt):** Next.js 15 (App Router + React 19 + TypeScript strict) + Tailwind CSS v4 + Zustand + `@xyflow/react` (Node Graph kiểu ComfyUI) + Custom HTML5/Canvas Player (Phòng Cắt Dựng kiểu LosslessCut).
+- **Backend Orchestrator:** Python 3.11+ / FastAPI + PostgreSQL 16 (16 bảng, SQLAlchemy 2.0 Async / Alembic) + Persistent SQL Job Queue + `asyncssh` (SSH Tunnel Vast.ai) + FFmpeg/FFprobe + OpenCV/NumPy Video QA.
+- **LLM Đạo diễn, Prompt Compiler & Vision/Video QA:** **OpenAI API** (`gpt-4.1-mini` / `gpt-4.1`, mặc định theo `ADR-009`), giữ **Google Gemini API** làm phương án dự phòng thông qua `LLMProviderAdapter`.
+- **Cloud GPU Inference & LoRA Training:** **Vast.ai NVIDIA A100 80GB VRAM** qua SSH (`baokiet/vnfilm-a100-comfy:v1`, ComfyUI Headless: `Wan 2.2 A14B`, `Qwen-Image v1`, `Qwen-Image-Edit-2511`, `InfiniteTalk` lip-sync mặc định, `VieNeu-TTS v3`, `ai-toolkit`, `musubi-tuner`; `MMAudio` chỉ dùng khi bật chế độ non-commercial).
 - **Storage:** **Cloudflare R2** (2 Buckets: `vnfilm-models-mirror` + `vnfilm-studio-vault`, phí băng thông tải ra `$0`).
 
 ---

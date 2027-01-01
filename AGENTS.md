@@ -70,7 +70,7 @@ Trước khi lập kế hoạch hoặc sửa mã nguồn trong bất kỳ phiên
 - Khi thay đổi DB schema: cập nhật đồng bộ `apps/api/db/models.py`, tạo Alembic migration mới trong `apps/api/alembic/versions/` và cập nhật `docs/04-database-and-api-spec.md`.
 - Khi thay đổi DAG node types hoặc graph schema: đồng bộ `apps/api/modules/dag_engine/catalog.py`, `packages/shared-schemas/dag_graph.schema.json`, `apps/web/src/types/studio.ts` và `StudioNodeCard.tsx`.
 - Mọi file output được sinh ra (video, ảnh, audio, báo cáo export...) bắt buộc lưu vào thư mục `outputs/` trong repo (xem Rule 07).
-- Sau khi hoàn thành cột mốc quan trọng, cập nhật `.agents/memory/current-state.md` (và `project-context.md` / `domain-vietnam-knowledge.md` nếu có ADR hoặc benchmark mới) theo Rule 06.
+- **Sau mỗi lần thay đổi** (trước khi commit & push), bắt buộc rà soát và cập nhật đồng bộ các docs (`docs/`, `README.md`, `PROJECT_RULES.md`, `.agents/rules/`) và `.agents/memory/` (`current-state.md`, `project-context.md`, `domain-vietnam-knowledge.md`) bị ảnh hưởng theo Rule 06.
 
 ---
 

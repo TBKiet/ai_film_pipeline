@@ -1,6 +1,6 @@
 # 04. Đặc Tả Cơ Sở Dữ Liệu (PostgreSQL V1) & REST / WebSocket API
 
-Hệ thống cơ sở dữ liệu V1 gồm **10 nhóm bảng lõi** tinh gọn cho nhu cầu vận hành nội bộ, thiết kế **100% Data-Driven (0% Hardcode chủ đề)**, hỗ trợ lưu trữ trực tiếp **DAG Node Graph + Output Cache**, **Style Pack Versioning** và **Dự án cắt dựng kiểu LosslessCut**.
+Hệ thống cơ sở dữ liệu V1 hiện gồm **16 bảng ORM chuẩn hóa** (khởi tạo từ **10 nhóm bảng lõi** ở `0001_initial_schema`, mở rộng thêm `cost_ledger` & `style_pack_assets.lifecycle_status` ở `0002_wave1_cost_lora`, cùng các cột reliability cho `render_jobs` ở `0003_wave3_job_reliability` — xem `apps/api/db/models.py` và [docs/ARCHITECTURE.md](ARCHITECTURE.md)), thiết kế **100% Data-Driven (0% Hardcode chủ đề)**, hỗ trợ lưu trữ trực tiếp **DAG Node Graph + Output Cache**, **Style Pack Versioning** và **Dự án cắt dựng kiểu LosslessCut**.
 
 ---
 
