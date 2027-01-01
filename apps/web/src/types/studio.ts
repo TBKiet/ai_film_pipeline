@@ -569,3 +569,153 @@ export interface EpisodeQAReport {
   by_category_counts: Record<QACategory, number>;
   summary_vi: string;
 }
+
+// =========================================================================
+// PHÒNG BIÊN KỊCH AI HUMAN-IN-THE-LOOP (G0 → G1 → G2)
+// =========================================================================
+
+export interface ScriptBrief {
+  episode_id: string;
+  topic: string;
+  audience: string;
+  target_duration_sec: number;
+  needs_facts: boolean;
+  default_voice: string;
+  notes: string;
+}
+
+export interface ScriptFact {
+  id: string;
+  claim: string;
+  source_url: string;
+  confidence: "high" | "medium" | "low";
+}
+
+export interface ScriptCharacter {
+  id: string;
+  name: string;
+  appearance: string;
+  costume: string;
+  voice: string;
+  appearance_en?: string;
+  costume_en?: string;
+}
+
+export interface ScriptLocation {
+  id: string;
+  description: string;
+  lighting: string;
+  lighting_en: string;
+}
+
+export interface ScriptConcept {
+  id: string;
+  logline: string;
+  message: string;
+  conflict: string;
+  characters: ScriptCharacter[];
+  locations: ScriptLocation[];
+  fact_ids?: string[];
+}
+
+export interface ScriptBeat {
+  id: string;
+  role: "hook" | "tension" | "turn" | "payoff";
+  summary: string;
+  target_sec: number;
+}
+
+export interface ScriptLine {
+  speaker: string;
+  text: string;
+  delivery?: string;
+  is_on_screen?: boolean;
+  dialogue_type?:
+    | "on_screen"
+    | "off_screen"
+    | "narration"
+    | "voice_over"
+    | "internal_monologue";
+  lip_sync_required?: boolean;
+}
+
+export interface ScriptScene {
+  id: string;
+  beat_id: string;
+  location_id: string;
+  character_ids: string[];
+  entry_state: string;
+  action: string;
+  emotion_visual: string;
+  exit_state: string;
+  transition_to_next?: "CONTINUOUS" | "MATCH_CUT" | "DIP_TO_BLACK" | null;
+  lines: ScriptLine[];
+  fact_ids?: string[];
+  invented?: string[];
+  emotional_beat?: string;
+  shot_type_hint?: string | null;
+}
+
+export interface ScriptScreenplay {
+  episode_id: string;
+  scenes: ScriptScene[];
+}
+
+export interface ScriptSceneTiming {
+  scene_id: string;
+  duration_sec: number;
+  recommended_duration_sec: number;
+  recommended_frames: number;
+  audio_path: string | null;
+  measured: boolean;
+}
+
+export interface ScriptTimingReport {
+  measured: boolean;
+  total_audio_sec: number;
+  total_recommended_sec: number;
+  lines_hash: string;
+  scenes: ScriptSceneTiming[];
+}
+
+export interface ScriptReviewRecord {
+  action: "approve" | "revise" | "reject";
+  reviewer: string;
+  note: string;
+  hash: string;
+  files: string[];
+  at: number;
+}
+
+export interface ScriptSessionSummary {
+  session_id: string;
+  topic: string;
+  target_duration_sec: number;
+  needs_facts: boolean;
+  stage_status: string;
+  next_gate: string | null;
+  history_count: number;
+}
+
+export interface ScriptSessionDetail {
+  session_id: string;
+  stage_status: string;
+  next_gate: "G0" | "G1" | "G2" | null;
+  gate_reason: string;
+  brief: ScriptBrief;
+  facts: ScriptFact[];
+  concepts: ScriptConcept[];
+  concept: ScriptConcept | null;
+  beats: ScriptBeat[];
+  screenplay: ScriptScreenplay | null;
+  timing: ScriptTimingReport | null;
+  reviews: {
+    G0: ScriptReviewRecord[];
+    G1: ScriptReviewRecord[];
+    G2: ScriptReviewRecord[];
+  };
+  validation_errors: string[];
+  history_count: number;
+  paused_at_gate?: string | null;
+  reason_vi?: string;
+}

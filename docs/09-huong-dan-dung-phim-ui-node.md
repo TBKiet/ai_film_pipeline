@@ -20,16 +20,16 @@ Mở trình duyệt tại **http://localhost:3000/brief**. Kiểm tra góc trên
 
 ---
 
-## Bước 1 — Tạo Tập Mới & Nhập Kịch Bản (Tab `1. Kịch Bản`)
+## Bước 1 — Tạo Kịch Bản Mới (Tab `1. Kịch Bản`)
 
-1. Bấm nút **`+ Tạo tập mới`** ở góc trên phải trang `1. Kịch Bản`.
-2. Chọn **Chủ đề (Theme)** và **Gói Phong Cách (Style Pack)** (nếu muốn tạo chủ đề mới 0% hardcode, sang Tab `5. Phong Cách & Lab` bấm **`+ Tạo Chủ đề / Gói Phong Cách mới`**).
-3. Điền các ô ở **Form Động theo chủ đề**, đặt **Tiêu đề tập phim** và chọn tỷ lệ **`9:16`**.
-4. Nhập **Kịch bản & lời dẫn tiếng Việt**: giữ trong khoảng **30–50 từ** (bộ đếm báo xanh *"Nhịp lý tưởng cho phim 15–20 giây"*).
-5. Ở mục **Mẫu luồng**, chọn:
-   - **`Điện ảnh V7 + Audio-First + QA (11 khối · Khuyên dùng)`** nếu phim kể chuyện bằng lời dẫn (VO).
-   - **`Thoại & Lip-Sync InfiniteTalk V7 (12 khối)`** nếu có nhân vật thoại trực tiếp trên hình.
-6. Bấm **`Tạo tập & Mở Bảng Luồng`** → tự chuyển sang Tab `2. Bảng Luồng` (`/graph`).
+Tab `1. Kịch Bản` hỗ trợ **2 chế độ**:
+- **Biên kịch AI có duyệt (G0 → G1 → G2) *(Khuyên dùng cho kịch bản hoàn toàn mới)*:**
+  1. Bấm **`+ Kịch bản hoàn toàn mới`** → nhập ý tưởng tự do, thời lượng (`15–20s`), giọng đọc mặc định (tùy chọn) — **không bắt buộc chọn Gói Phong Cách**.
+  2. Bấm **`Tạo & Chạy AI sinh 3 Concept`** → AI sinh 3 phương án và dừng tại **Cổng G1**.
+  3. Tại **Cổng G1**: chọn 1 Concept, có thể sửa trực tiếp tên/giọng nhân vật hoặc nhập nhận xét bấm **`Góp ý viết lại (Revise)`**. Khi ưng ý, bấm **`Duyệt G1 & Viết Kịch Bản`**.
+  4. Tại **Cổng G2**: kiểm tra phân cảnh, câu thoại, tick **`Lip-Sync`** cho câu thoại trên hình và xem thời lượng đo được. Có thể sửa tay trực tiếp, **`Góp ý sửa kịch bản (Revise)`** hoặc bấm **`Duyệt Kịch Bản G2`**.
+  5. Chọn **`Không dùng Gói Phong Cách (Tự do)`** hoặc chọn một Gói Phong Cách có sẵn + chọn mẫu luồng (`11/12/8` khối) → bấm **`Tạo Tập Phim & Mở Bảng Luồng (/graph)`**.
+- **Sửa nhanh tập đang mở:** Dùng khi bạn đã có tập phim và chỉ muốn sửa nhanh lời dẫn hoặc tạo tập nhanh không qua vòng duyệt G1/G2.
 
 ---
 

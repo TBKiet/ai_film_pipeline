@@ -17,7 +17,15 @@ from apps.api.modules.dag_engine.live_gpu_backend import LiveStudioGPUBackend
 from apps.api.modules.dag_engine.runners import DAGNodeRunners, GPUMediaBackend
 from apps.api.modules.llm_director.adapter import LLMProviderAdapter
 from apps.api.modules.vast_ssh.orchestrator import VastGPUOrchestrator
-from apps.api.routers import costs, editor, episodes_dag, gpu_vast, jobs, themes_packs
+from apps.api.routers import (
+    costs,
+    editor,
+    episodes_dag,
+    gpu_vast,
+    jobs,
+    script_studio,
+    themes_packs,
+)
 from apps.api.ws_manager import EpisodeWebSocketHub
 
 
@@ -79,6 +87,7 @@ def create_app(
         )
 
     app.state.settings = cfg
+    app.state.llm_adapter = llm_adapter
     app.state.engine = engine
     app.state.session_factory = session_factory
     app.state.ws_hub = ws_hub
@@ -101,6 +110,7 @@ def create_app(
     app.include_router(costs.router, prefix="/api/v1")
     app.include_router(jobs.router, prefix="/api/v1")
     app.include_router(editor.router, prefix="/api/v1")
+    app.include_router(script_studio.router, prefix="/api/v1")
 
     @app.websocket("/ws/episodes/{episode_id}")
     async def episode_websocket_endpoint(

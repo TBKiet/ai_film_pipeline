@@ -24,6 +24,11 @@ import type {
   RenderJobsResponse,
   RunGraphResponse,
   SaveGraphResponse,
+  ScriptConcept,
+  ScriptFact,
+  ScriptScreenplay,
+  ScriptSessionDetail,
+  ScriptSessionSummary,
   SeriesItem,
   SnapshotResponse,
   StylePackItem,
@@ -738,4 +743,124 @@ export function createEpisodeWebSocket(
       }
     },
   };
+}
+
+// =========================================================================
+// PHÒNG BIÊN KỊCH AI HUMAN-IN-THE-LOOP (/api/v1/script-studio)
+// =========================================================================
+
+export function fetchScriptSessions(): Promise<ScriptSessionSummary[]> {
+  return apiRequest("/script-studio/sessions");
+}
+
+export function fetchScriptSessionDetail(
+  sessionId: string
+): Promise<ScriptSessionDetail> {
+  return apiRequest(`/script-studio/sessions/${encodeURIComponent(sessionId)}`);
+}
+
+export function createScriptSession(payload: {
+  session_id?: string;
+  topic: string;
+  audience?: string;
+  target_duration_sec?: number;
+  needs_facts?: boolean;
+  default_voice?: string;
+  notes?: string;
+  auto_run?: boolean;
+}): Promise<ScriptSessionDetail> {
+  return apiRequest("/script-studio/sessions", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function runScriptSession(sessionId: string): Promise<ScriptSessionDetail> {
+  return apiRequest(
+    `/script-studio/sessions/${encodeURIComponent(sessionId)}/run`,
+    { method: "POST" }
+  );
+}
+
+export function updateScriptFacts(
+  sessionId: string,
+  facts: ScriptFact[]
+): Promise<ScriptSessionDetail> {
+  return apiRequest(
+    `/script-studio/sessions/${encodeURIComponent(sessionId)}/facts`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ facts }),
+    }
+  );
+}
+
+export function selectOrUpdateScriptConcept(
+  sessionId: string,
+  concept: ScriptConcept
+): Promise<ScriptSessionDetail> {
+  return apiRequest(
+    `/script-studio/sessions/${encodeURIComponent(sessionId)}/concept`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ concept }),
+    }
+  );
+}
+
+export function updateScriptScreenplay(
+  sessionId: string,
+  screenplay: ScriptScreenplay
+): Promise<ScriptSessionDetail> {
+  return apiRequest(
+    `/script-studio/sessions/${encodeURIComponent(sessionId)}/screenplay`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ screenplay }),
+    }
+  );
+}
+
+export function decideScriptGate(
+  sessionId: string,
+  payload: {
+    gate: "G0" | "G1" | "G2";
+    action: "approve" | "revise" | "reject";
+    reviewer?: string;
+    note?: string;
+    auto_run?: boolean;
+  }
+): Promise<ScriptSessionDetail> {
+  return apiRequest(
+    `/script-studio/sessions/${encodeURIComponent(sessionId)}/decide`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
+}
+
+export function promoteScriptToEpisode(
+  sessionId: string,
+  payload: {
+    title_vi?: string;
+    style_pack_version_id?: string | null;
+    aspect_ratio?: "9:16" | "16:9" | "1:1";
+    graph_template?: "fast_8" | "cinematic_11" | "lipsync_12";
+  }
+): Promise<{
+  episode_id: string;
+  title_vi: string;
+  style_pack_version_id: string;
+  used_neutral_style_pack: boolean;
+  graph_template: string;
+  shot_count: number;
+}> {
+  return apiRequest(
+    `/script-studio/sessions/${encodeURIComponent(sessionId)}/promote`,
+    {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }
+  );
 }

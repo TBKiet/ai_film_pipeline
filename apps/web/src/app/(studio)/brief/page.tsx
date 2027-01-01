@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useStudioStore } from "@/store/useStudioStore";
 import { DynamicBriefForm } from "@/components/brief/DynamicBriefForm";
+import { ScriptStudioPanel } from "@/components/brief/ScriptStudioPanel";
 
 export default function BriefPage() {
   const router = useRouter();
@@ -27,6 +28,7 @@ export default function BriefPage() {
     updateActiveEpisode,
   } = useStudioStore();
 
+  const [workspaceTab, setWorkspaceTab] = useState<"hitl" | "quick">("hitl");
   const [mode, setMode] = useState<"edit" | "create">("edit");
   const [selectedThemeId, setSelectedThemeId] = useState("");
   const [selectedVersionId, setSelectedVersionId] = useState("");
@@ -182,23 +184,54 @@ export default function BriefPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 px-5 py-6">
+    <div className="mx-auto w-full max-w-6xl space-y-6 px-5 py-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#202936] pb-4">
         <div>
           <h1 className="font-editorial text-2xl font-bold text-[#eceef2]">
-            {mode === "edit" && activeEpisode
+            {workspaceTab === "hitl"
+              ? "Phòng Biên Kịch AI (Human-in-the-Loop G0 → G1 → G2)"
+              : mode === "edit" && activeEpisode
               ? `Kịch Bản & Form Động — Tập ${activeEpisode.episode_number}`
-              : "Tạo Tập Phim Mới"}
+              : "Tạo Tập Phim Nhanh"}
           </h1>
           <p className="mt-1 text-xs text-[#93a0b4]">
-            {mode === "edit" && activeEpisode
+            {workspaceTab === "hitl"
+              ? "Tạo kịch bản hoàn toàn mới (có hoặc không cần Gói Phong Cách), góp ý Revise từng vòng và duyệt khóa SHA-256 trước khi đẩy sang Bảng Luồng."
+              : mode === "edit" && activeEpisode
               ? "Chỉnh sửa trực tiếp tập đang mở — mọi thay đổi tự đồng bộ sang khối Kịch Bản Tập trên Bảng Luồng (0% hardcode chủ đề)."
-              : "Mọi trường mô tả bối cảnh tự động sinh từ cấu hình Chủ đề trong cơ sở dữ liệu (0% hardcode chủ đề)."}
+              : "Tạo nhanh tập mới trực tiếp từ Chủ đề & Gói Phong Cách có sẵn."}
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          {activeEpisode && mode === "create" && (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-xl border border-[#252e3b] bg-[#12161c] p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setWorkspaceTab("hitl")}
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold transition ${
+                workspaceTab === "hitl"
+                  ? "bg-[#e5a04b] text-[#0b0d10]"
+                  : "text-[#93a0b4] hover:text-[#eceef2]"
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Biên kịch AI có duyệt (G0→G2)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setWorkspaceTab("quick")}
+              className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-semibold transition ${
+                workspaceTab === "quick"
+                  ? "bg-[#e5a04b] text-[#0b0d10]"
+                  : "text-[#93a0b4] hover:text-[#eceef2]"
+              }`}
+            >
+              <Edit3 className="h-3.5 w-3.5" />
+              <span>Sửa nhanh tập đang mở</span>
+            </button>
+          </div>
+
+          {workspaceTab === "quick" && activeEpisode && mode === "create" && (
             <button
               type="button"
               onClick={() => setMode("edit")}
@@ -208,20 +241,27 @@ export default function BriefPage() {
               <span>Quay lại sửa Tập {activeEpisode.episode_number}</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setMode("create")}
-            className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
-              mode === "create"
-                ? "border border-[#e5a04b]/60 bg-[#e5a04b]/15 text-[#e5a04b]"
-                : "bg-[#e5a04b] text-[#0b0d10] hover:bg-[#f0b15f]"
-            }`}
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Tạo tập mới</span>
-          </button>
+          {workspaceTab === "quick" && (
+            <button
+              type="button"
+              onClick={() => setMode("create")}
+              className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                mode === "create"
+                  ? "border border-[#e5a04b]/60 bg-[#e5a04b]/15 text-[#e5a04b]"
+                  : "bg-[#e5a04b] text-[#0b0d10] hover:bg-[#f0b15f]"
+              }`}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Tạo tập nhanh</span>
+            </button>
+          )}
         </div>
       </div>
+
+      {workspaceTab === "hitl" ? (
+        <ScriptStudioPanel />
+      ) : (
+        <>
 
       {savedNoticeVi && (
         <div className="flex items-center justify-between rounded-xl border border-emerald-500/40 bg-emerald-950/30 px-4 py-2.5 text-xs text-emerald-200">
@@ -446,6 +486,8 @@ export default function BriefPage() {
           </div>
         </section>
       </form>
+        </>
+      )}
     </div>
   );
 }

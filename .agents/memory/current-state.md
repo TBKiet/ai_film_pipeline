@@ -225,6 +225,11 @@
 - [x] **Form Đạo Diễn V7 & An Toàn GPU (`NodeInspectorPanel.tsx`, `GpuControlBar.tsx`):** Bổ sung đầy đủ form Chế độ Đạo diễn cho 4 khối mới (`lip_sync`, `shot_qa`, `cinematic_edit`, `episode_qa`), thêm preset V7 trên `gen_keyframe`/`gen_video`/`gen_audio`, và thêm hộp xác nhận an toàn trước khi bấm nút Hủy máy GPU (nhấn mạnh dùng `Tạm dừng` / `STOP`).
 - [x] **Tài liệu & Kiểm chứng:** Tạo hướng dẫn thực hành từng bước [docs/09-huong-dan-dung-phim-ui-node.md](../../docs/09-huong-dan-dung-phim-ui-node.md), thêm `tests/sprint5/test_16_ui_v7_graph_templates.py`, cập nhật `test_02_api_e2e_dag_editor_ws.py` (13 khối).
 
+### Phòng Biên Kịch AI Human-in-the-Loop (G0 → G1 → G2) & Kịch Bản Tự Do Không Cần Style Pack (`2027-01-02`)
+- [x] **Backend Router `/api/v1/script-studio/*` (`apps/api/routers/script_studio.py`, `apps/api/main.py`):** Phơi bày toàn bộ `script_stage` qua REST (`GET/POST /sessions`, `POST /run`, `PUT /facts|concept|screenplay`, `POST /decide` kèm tự chạy lại khi `revise`/`approve`, `POST /promote`). Hỗ trợ đẩy kịch bản sang Episode + `/graph` **có hoặc không dùng Style Pack** qua gói trung tính tự cấp phát `"tu-do-khong-style-pack"` (`v1.0-neutral`, 0 LoRA, 0 ontology, 0 LUT — không cần migration DB) và tự nâng lên `lipsync_12` nếu kịch bản có `lip_sync_required=True`.
+- [x] **Frontend Tab `1. Kịch Bản` (`ScriptStudioPanel.tsx`, `brief/page.tsx`, `types/studio.ts`, `lib/api.ts`):** Nâng cấp `/brief` với 2 chế độ (*Biên kịch AI có duyệt G0→G2* & *Sửa nhanh tập đang mở*). Hỗ trợ tạo kịch bản mới hoàn toàn không cần Style Pack, chọn 1 trong 3 Concept, sửa tay trực tiếp nhân vật/giọng/hành động/câu thoại/Lip-Sync, gửi góp ý `Revise` kèm lưu lịch sử phiên bản, duyệt khóa SHA-256 và 1 bấm đẩy sang `/graph`.
+- [x] **Kiểm chứng:** `tests/sprint5/test_17_script_studio_hitl_api.py` + zero-hardcode guard + `pnpm typecheck` + `pnpm build`.
+
 ---
 
 ## 2. Trạng Thái Vận Hành & Bước Kế Tiếp Thực Chiến (Tùy Chọn)
