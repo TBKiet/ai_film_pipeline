@@ -351,6 +351,7 @@ export function createEpisode(payload: {
   style_pack_version_id: string;
   raw_script_vi: string;
   dynamic_brief_values: Record<string, unknown>;
+  graph_template?: "fast_8" | "cinematic_11" | "lipsync_12";
 }): Promise<{ id: string; title_vi: string; status: string; dag_graph_json: DAGGraph }> {
   return apiRequest("/episodes", {
     method: "POST",
@@ -388,6 +389,16 @@ export function saveEpisodeGraph(
   return apiRequest(`/episodes/${episodeId}/graph`, {
     method: "PUT",
     body: JSON.stringify(graph),
+  });
+}
+
+export function applyEpisodeGraphTemplate(
+  episodeId: string,
+  templateId: "fast_8" | "cinematic_11" | "lipsync_12"
+): Promise<SaveGraphResponse & { template_id: string; dag_graph_json: DAGGraph }> {
+  return apiRequest(`/episodes/${episodeId}/graph/apply-template`, {
+    method: "POST",
+    body: JSON.stringify({ template_id: templateId }),
   });
 }
 

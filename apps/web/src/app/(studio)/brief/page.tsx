@@ -34,6 +34,9 @@ export default function BriefPage() {
   const [episodeNumber, setEpisodeNumber] = useState(1);
   const [aspectRatio, setAspectRatio] = useState<"9:16" | "16:9" | "1:1">("9:16");
   const [targetDurationSec, setTargetDurationSec] = useState(20);
+  const [graphTemplate, setGraphTemplate] = useState<
+    "fast_8" | "cinematic_11" | "lipsync_12"
+  >("cinematic_11");
   const [rawScriptVi, setRawScriptVi] = useState("");
   const [briefValues, setBriefValues] = useState<Record<string, unknown>>({});
   const [savedNoticeVi, setSavedNoticeVi] = useState<string | null>(null);
@@ -171,6 +174,7 @@ export default function BriefPage() {
       aspectRatio,
       targetDurationSec,
       dynamicBriefValues: briefValues,
+      graphTemplate,
     });
     if (createdId) {
       router.push("/graph");
@@ -374,19 +378,44 @@ export default function BriefPage() {
           </label>
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#202936] pt-4">
-            <label className="flex items-center gap-2 text-xs text-[#93a0b4]">
-              <span>Thời lượng mục tiêu:</span>
-              <input
-                type="number"
-                min={10}
-                max={60}
-                disabled={mode === "edit"}
-                value={targetDurationSec}
-                onChange={(e) => setTargetDurationSec(Number(e.target.value) || 20)}
-                className="font-mono-tech w-16 rounded-lg border border-[#283241] bg-[#161b23] px-2 py-1 text-center text-xs text-[#eceef2] disabled:opacity-65"
-              />
-              <span>giây</span>
-            </label>
+            <div className="flex flex-wrap items-center gap-3">
+              <label className="flex items-center gap-2 text-xs text-[#93a0b4]">
+                <span>Thời lượng mục tiêu:</span>
+                <input
+                  type="number"
+                  min={10}
+                  max={60}
+                  disabled={mode === "edit"}
+                  value={targetDurationSec}
+                  onChange={(e) => setTargetDurationSec(Number(e.target.value) || 20)}
+                  className="font-mono-tech w-16 rounded-lg border border-[#283241] bg-[#161b23] px-2 py-1 text-center text-xs text-[#eceef2] disabled:opacity-65"
+                />
+                <span>giây</span>
+              </label>
+
+              {mode === "create" && (
+                <label className="flex items-center gap-2 text-xs text-[#93a0b4]">
+                  <span>Mẫu luồng:</span>
+                  <select
+                    value={graphTemplate}
+                    onChange={(e) =>
+                      setGraphTemplate(
+                        e.target.value as "fast_8" | "cinematic_11" | "lipsync_12"
+                      )
+                    }
+                    className="rounded-lg border border-[#283241] bg-[#161b23] px-2.5 py-1 text-xs text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
+                  >
+                    <option value="cinematic_11">
+                      Điện ảnh V7 + Audio-First + QA (11 khối · Khuyên dùng)
+                    </option>
+                    <option value="lipsync_12">
+                      Thoại &amp; Lip-Sync InfiniteTalk V7 (12 khối)
+                    </option>
+                    <option value="fast_8">Nhanh (8 khối cơ bản)</option>
+                  </select>
+                </label>
+              )}
+            </div>
 
             <div className="flex items-center gap-2">
               {mode === "edit" && activeEpisode && (

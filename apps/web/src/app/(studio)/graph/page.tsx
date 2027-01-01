@@ -13,7 +13,7 @@ import {
   type Connection,
   type Edge,
 } from "@xyflow/react";
-import { Loader2, Play, Plus, Save } from "lucide-react";
+import { LayoutGrid, Loader2, Play, Plus, Save, Sparkles } from "lucide-react";
 import { useStudioStore } from "@/store/useStudioStore";
 import {
   PORT_HEX_FALLBACK,
@@ -22,7 +22,14 @@ import {
 } from "@/components/graph/StudioNodeCard";
 import { NodeInspectorPanel } from "@/components/graph/NodeInspectorPanel";
 import { DirectorChatDrawer } from "@/components/graph/DirectorChatDrawer";
-import type { DAGEdge, DAGNode, NodeType, PortType } from "@/types/studio";
+import { WorkflowStepperBar } from "@/components/graph/WorkflowStepperBar";
+import type {
+  DAGEdge,
+  DAGNode,
+  GraphTemplateId,
+  NodeType,
+  PortType,
+} from "@/types/studio";
 
 const NODE_TYPES = { studioNode: StudioNodeCard };
 
@@ -32,6 +39,7 @@ export default function GraphStudioPage() {
     dagCatalog,
     stylePacks,
     themes,
+    gpuInstances,
     selectedNodeId,
     runningNodeIds,
     activeEdgeIds,
@@ -41,11 +49,14 @@ export default function GraphStudioPage() {
     selectNode,
     updateLocalGraph,
     persistGraph,
+    applyGraphTemplate,
     runNode,
     runAll,
+    controlGpu,
   } = useStudioStore();
 
   const [savingGraph, setSavingGraph] = useState(false);
+  const [applyingTemplate, setApplyingTemplate] = useState(false);
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
   const [nodes, setNodes, onNodesChange] = useNodesState<StudioFlowNode>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
@@ -349,6 +360,84 @@ export default function GraphStudioPage() {
     setSavingGraph(false);
   };
 
+  const handleAutoLayout = async () => {
+    if (!activeEpisode) return;
+    const rawNodes = activeEpisode.dag_graph_json.nodes;
+    const rawEdges = activeEpisode.dag_graph_json.edges;
+    const inDeg = new Map<string, number>();
+    const children = new Map<string, string[]>();
+    for (const n of rawNodes) {
+      inDeg.set(n.id, 0);
+      children.set(n.id, []);
+    }
+    for (const e of rawEdges) {
+      if (inDeg.has(e.target) && children.has(e.source)) {
+        inDeg.set(e.target, (inDeg.get(e.target) ?? 0) + 1);
+        children.get(e.source)!.push(e.target);
+      }
+    }
+    const level = new Map<string, number>();
+    const queue = rawNodes
+      .filter((n) => (inDeg.get(n.id) ?? 0) === 0)
+      .map((n) => n.id);
+    for (const id of queue) level.set(id, 0);
+    while (queue.length > 0) {
+      const curr = queue.shift()!;
+      const currLvl = level.get(curr) ?? 0;
+      for (const nxt of children.get(curr) ?? []) {
+        level.set(nxt, Math.max(level.get(nxt) ?? 0, currLvl + 1));
+        const nextDeg = (inDeg.get(nxt) ?? 1) - 1;
+        inDeg.set(nxt, nextDeg);
+        if (nextDeg === 0) queue.push(nxt);
+      }
+    }
+    const buckets = new Map<number, DAGNode[]>();
+    for (const n of rawNodes) {
+      const col = level.get(n.id) ?? 0;
+      const list = buckets.get(col) ?? [];
+      list.push(n);
+      buckets.set(col, list);
+    }
+    const laidOutNodes = rawNodes.map((n) => {
+      const col = level.get(n.id) ?? 0;
+      const colItems = buckets.get(col) ?? [n];
+      const row = colItems.findIndex((x) => x.id === n.id);
+      return {
+        ...n,
+        position: { x: 40 + col * 440, y: 40 + row * 320 },
+      };
+    });
+    const nextGraph = { ...activeEpisode.dag_graph_json, nodes: laidOutNodes };
+    updateLocalGraph(nextGraph);
+    await persistGraph(nextGraph);
+  };
+
+  const handleApplyTemplate = async (templateId: GraphTemplateId) => {
+    if (!activeEpisode) return;
+    setApplyingTemplate(true);
+    await applyGraphTemplate(templateId);
+    setApplyingTemplate(false);
+  };
+
+  const groupedCatalog = dagCatalog
+    ? Object.values(dagCatalog.nodes).reduce<
+        Record<string, Array<(typeof dagCatalog.nodes)[NodeType]>>
+      >((acc, item) => {
+        const key = item.category_vi || "Khác";
+        if (!acc[key]) acc[key] = [];
+        acc[key].push(item);
+        return acc;
+      }, {})
+    : {};
+
+  const currentTemplateGuess: GraphTemplateId = activeEpisode
+    ? activeEpisode.dag_graph_json.nodes.some((n) => n.type === "lip_sync")
+      ? "lipsync_12"
+      : activeEpisode.dag_graph_json.nodes.some((n) => n.type === "shot_qa")
+      ? "cinematic_11"
+      : "fast_8"
+    : "cinematic_11";
+
   const portLegendEntries = dagCatalog
     ? (Object.entries(dagCatalog.port_types) as Array<
         [PortType, { hex: string; label_vi: string }]
@@ -356,42 +445,61 @@ export default function GraphStudioPage() {
     : [];
 
   return (
-    <div
-      className={`grid h-[calc(100vh-116px)] min-h-[600px] grid-cols-1 transition-all ${
-        inspectorCollapsed
-          ? "lg:grid-cols-[248px_1fr_48px]"
-          : "lg:grid-cols-[248px_1fr_420px]"
-      }`}
-    >
-      {/* Cột trái: Kho 9 Khối Sáng Tạo & Chú thích 5 màu cổng */}
-      <aside className="flex flex-col overflow-hidden border-r border-[#202936] bg-[#10141a]">
-        <div className="border-b border-[#202936] px-3.5 py-3">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[#e5a04b]">
-            Kho Khối Sáng Tạo
-          </h2>
-          <p className="mt-0.5 text-[11px] text-[#8d9cb0]">
-            Bấm để thêm khối mới vào Bảng Luồng
-          </p>
-        </div>
+    <div className="flex h-[calc(100vh-116px)] min-h-[600px] flex-col">
+      {activeEpisode && (
+        <WorkflowStepperBar
+          episode={activeEpisode}
+          gpuInstances={gpuInstances}
+          runningGraph={runningGraph}
+          onFocusNode={(nodeId) => {
+            selectNode(nodeId);
+            setInspectorCollapsed(false);
+          }}
+          onRunNode={(nodeId) => void runNode(nodeId, false)}
+          onRunToGate1={() => void runAll(false, "P1_IMAGE")}
+          onStopGpu={(instId) => void controlGpu(instId, "stop")}
+        />
+      )}
 
-        <div className="flex-1 space-y-1.5 overflow-y-auto p-3">
-          {dagCatalog &&
-            Object.values(dagCatalog.nodes).map((item) => (
-              <button
-                key={item.node_type}
-                type="button"
-                disabled={!activeEpisode}
-                onClick={() => handleAddNode(item.node_type)}
-                className="flex w-full items-center justify-between gap-2 rounded-lg border border-[#222c3b] bg-[#141922] px-2.5 py-2 text-left text-xs text-[#dce4f0] transition hover:border-[#e5a04b]/55 hover:bg-[#1a2230] disabled:opacity-45"
-              >
-                <div className="min-w-0">
-                  <div className="truncate font-medium">{item.label_vi}</div>
-                  <div className="text-[11px] text-[#7f8ea3]">{item.category_vi}</div>
+      <div
+        className={`grid min-h-0 flex-1 grid-cols-1 transition-all ${
+          inspectorCollapsed
+            ? "lg:grid-cols-[248px_1fr_48px]"
+            : "lg:grid-cols-[248px_1fr_420px]"
+        }`}
+      >
+        {/* Cột trái: Kho Khối Sáng Tạo gom theo nhóm & Chú thích 5 màu cổng */}
+        <aside className="flex flex-col overflow-hidden border-r border-[#202936] bg-[#10141a]">
+          <div className="border-b border-[#202936] px-3.5 py-3">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#e5a04b]">
+              Kho Khối Sáng Tạo
+            </h2>
+            <p className="mt-0.5 text-[11px] text-[#8d9cb0]">
+              Bấm để thêm khối mới vào Bảng Luồng
+            </p>
+          </div>
+
+          <div className="flex-1 space-y-3 overflow-y-auto p-3">
+            {Object.entries(groupedCatalog).map(([category, items]) => (
+              <div key={category} className="space-y-1.5">
+                <div className="px-1 text-[10px] font-bold uppercase tracking-wider text-[#7f8ea3]">
+                  {category}
                 </div>
-                <Plus className="h-3.5 w-3.5 shrink-0 text-[#e5a04b]" />
-              </button>
+                {items.map((item) => (
+                  <button
+                    key={item.node_type}
+                    type="button"
+                    disabled={!activeEpisode}
+                    onClick={() => handleAddNode(item.node_type)}
+                    className="flex w-full items-center justify-between gap-2 rounded-lg border border-[#222c3b] bg-[#141922] px-2.5 py-2 text-left text-xs text-[#dce4f0] transition hover:border-[#e5a04b]/55 hover:bg-[#1a2230] disabled:opacity-45"
+                  >
+                    <span className="truncate font-medium">{item.label_vi}</span>
+                    <Plus className="h-3.5 w-3.5 shrink-0 text-[#e5a04b]" />
+                  </button>
+                ))}
+              </div>
             ))}
-        </div>
+          </div>
 
         {/* Chú thích 5 màu cổng định kiểu */}
         <div className="border-t border-[#202936] bg-[#0e1217] p-3">
@@ -436,7 +544,43 @@ export default function GraphStudioPage() {
             )}
           </div>
 
-          <div className="pointer-events-auto flex items-center gap-2">
+          <div className="pointer-events-auto flex flex-wrap items-center gap-2">
+            {activeEpisode && (
+              <label className="flex items-center gap-1.5 rounded-lg border border-[#2f3b4d] bg-[#141922]/95 px-2.5 py-1 text-xs text-[#cbd5e1] backdrop-blur">
+                <Sparkles className="h-3.5 w-3.5 text-[#e5a04b]" />
+                <select
+                  disabled={applyingTemplate || runningGraph}
+                  value={currentTemplateGuess}
+                  onChange={(e) =>
+                    void handleApplyTemplate(e.target.value as GraphTemplateId)
+                  }
+                  className="bg-transparent text-xs font-medium text-[#eceef2] focus:outline-none disabled:opacity-50"
+                  title="Đổi mẫu luồng (giữ nguyên kịch bản, gói phong cách & ảnh mẫu)"
+                >
+                  <option value="cinematic_11" className="bg-[#141922]">
+                    Mẫu: Điện ảnh V7 (11 khối)
+                  </option>
+                  <option value="lipsync_12" className="bg-[#141922]">
+                    Mẫu: Thoại Lip-Sync V7 (12 khối)
+                  </option>
+                  <option value="fast_8" className="bg-[#141922]">
+                    Mẫu: Nhanh (8 khối)
+                  </option>
+                </select>
+              </label>
+            )}
+
+            <button
+              type="button"
+              disabled={!activeEpisode}
+              onClick={() => void handleAutoLayout()}
+              className="flex items-center gap-1.5 rounded-lg border border-[#2f3b4d] bg-[#141922]/95 px-2.5 py-1.5 text-xs font-medium text-[#cbd5e1] backdrop-blur transition hover:border-[#e5a04b]/60 hover:text-[#e5a04b] disabled:opacity-50"
+              title="Tự động căn chỉnh lại vị trí các khối không chồng nhau"
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">Sắp xếp gọn</span>
+            </button>
+
             <button
               type="button"
               disabled={!activeEpisode || savingGraph}
@@ -540,6 +684,7 @@ export default function GraphStudioPage() {
         collapsed={inspectorCollapsed}
         onToggleCollapse={() => setInspectorCollapsed((v) => !v)}
       />
+      </div>
     </div>
   );
 }

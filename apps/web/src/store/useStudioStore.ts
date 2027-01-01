@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 import {
+  applyEpisodeGraphTemplate,
   approveShotKeyframe,
   approveShotVideo,
   createEpisode,
@@ -32,6 +33,7 @@ import type {
   EpisodeDetail,
   EpisodeSummary,
   GPUInstanceItem,
+  GraphTemplateId,
   NodeOutputState,
   PhaseGroup,
   SeriesItem,
@@ -82,6 +84,7 @@ interface StudioState {
   refreshActiveEpisode: () => Promise<void>;
   updateLocalGraph: (graph: DAGGraph) => void;
   persistGraph: (graph?: DAGGraph) => Promise<boolean>;
+  applyGraphTemplate: (templateId: GraphTemplateId) => Promise<boolean>;
   runNode: (nodeId: string, force?: boolean) => Promise<void>;
   runAll: (force?: boolean, stopAfterPhase?: PhaseGroup) => Promise<void>;
   sendDirectorMessage: (textVi: string) => Promise<void>;
@@ -100,6 +103,7 @@ interface StudioState {
     targetDurationSec: number;
     dynamicBriefValues: Record<string, unknown>;
     seriesId?: string | null;
+    graphTemplate?: GraphTemplateId;
   }) => Promise<string | null>;
   updateActiveEpisode: (input: {
     titleVi: string;
@@ -283,6 +287,38 @@ export const useStudioStore = create<StudioState>((set, get) => ({
     }
   },
 
+  applyGraphTemplate: async (templateId) => {
+    const active = get().activeEpisode;
+    if (!active) return false;
+    set({ loading: true, errorBannerVi: null });
+    try {
+      const res = await applyEpisodeGraphTemplate(active.id, templateId);
+      set((s) => ({
+        loading: false,
+        activeEpisode: s.activeEpisode
+          ? {
+              ...s.activeEpisode,
+              dag_graph_json: res.dag_graph_json ?? res.graph,
+              dag_node_outputs_json: res.node_outputs,
+            }
+          : null,
+        selectedNodeId: (res.dag_graph_json ?? res.graph).nodes[0]?.id ?? null,
+        wsLogs: [
+          ...s.wsLogs.slice(-39),
+          `Đã áp dụng mẫu luồng ${templateId} (giữ nguyên kịch bản, gói phong cách & ảnh mẫu).`,
+        ],
+      }));
+      return true;
+    } catch (err) {
+      set({
+        loading: false,
+        errorBannerVi:
+          err instanceof Error ? err.message : "Không thể đổi mẫu đồ thị.",
+      });
+      return false;
+    }
+  },
+
   runNode: async (nodeId, force = false) => {
     const active = get().activeEpisode;
     if (!active) return;
@@ -450,6 +486,7 @@ export const useStudioStore = create<StudioState>((set, get) => ({
         style_pack_version_id: input.stylePackVersionId,
         raw_script_vi: input.rawScriptVi,
         dynamic_brief_values: input.dynamicBriefValues,
+        graph_template: input.graphTemplate ?? "cinematic_11",
       });
 
       const [seriesList, episodes, detail] = await Promise.all([

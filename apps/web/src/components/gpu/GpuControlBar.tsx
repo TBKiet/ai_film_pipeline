@@ -121,10 +121,15 @@ export function GpuControlBar() {
           {activeInst && activeInst.status !== "DESTROYED" && (
             <button
               type="button"
-              onClick={() => controlGpu(activeInst.id, "destroy")}
+              onClick={() => {
+                const ok = window.confirm(
+                  "Bạn có chắc muốn HỦY VĨNH VIỄN máy GPU này? Khuyến nghị dùng nút 'Tạm dừng' (STOP) để giữ lại cache model /data/models và chỉ trả $0/giờ GPU."
+                );
+                if (ok) void controlGpu(activeInst.id, "destroy");
+              }}
               disabled={gpuBusy}
               className="flex items-center justify-center rounded border border-rose-500/35 bg-rose-500/10 p-1 text-rose-300 transition hover:bg-rose-500/20 disabled:opacity-50"
-              title="Xóa sạch RAM-Disk LoRA & Hủy máy GPU"
+              title="Hủy vĩnh viễn máy GPU (nên dùng Tạm dừng để giữ cache model)"
             >
               <Trash2 className="h-3 w-3" />
             </button>

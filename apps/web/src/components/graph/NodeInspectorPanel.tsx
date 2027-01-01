@@ -680,7 +680,7 @@ export function NodeInspectorPanel({
               <label className="block space-y-1.5">
                 <span className="text-[12px] font-medium text-[#9fb0c7]">Khung hình ảnh</span>
                 <select
-                  value={`${Number(configDraft.width ?? 720)}x${Number(configDraft.height ?? 1280)}`}
+                  value={`${Number(configDraft.width ?? 928)}x${Number(configDraft.height ?? 1664)}`}
                   onChange={(e) => {
                     const [w, h] = e.target.value.split("x").map(Number);
                     const next = { ...configDraft, width: w, height: h };
@@ -689,9 +689,28 @@ export function NodeInspectorPanel({
                   }}
                   className="w-full rounded-xl border border-[#283241] bg-[#141922] px-3 py-2 text-[13px] text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
                 >
-                  <option value="720x1280">Dọc 9:16 (720×1280)</option>
+                  <option value="928x1664">Dọc 9:16 chuẩn V7 (928×1664)</option>
+                  <option value="720x1280">Dọc 9:16 nhanh (720×1280)</option>
                   <option value="1280x720">Ngang 16:9 (1280×720)</option>
                   <option value="1024x1024">Vuông 1:1 (1024×1024)</option>
+                </select>
+              </label>
+              <label className="block space-y-1.5">
+                <span className="text-[12px] font-medium text-[#9fb0c7]">
+                  Cách dùng Ảnh Mẫu (Ref)
+                </span>
+                <select
+                  value={String(configDraft.ref_mode ?? "STYLE_COLOR_ANCHOR")}
+                  onChange={(e) => setField("ref_mode", e.target.value)}
+                  className="w-full rounded-xl border border-[#283241] bg-[#141922] px-3 py-2 text-[13px] text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
+                >
+                  <option value="STYLE_COLOR_ANCHOR">
+                    Neo tông màu &amp; ánh sáng (Khuyên dùng)
+                  </option>
+                  <option value="EDIT_2511_LOCK">
+                    Khóa nhân vật đa ảnh (Qwen-Image-Edit-2511)
+                  </option>
+                  <option value="IMG2IMG_GUIDED">Bám bố cục ảnh mẫu (Img2Img)</option>
                 </select>
               </label>
               <label className="block space-y-1.5">
@@ -738,7 +757,7 @@ export function NodeInspectorPanel({
               <label className="block space-y-1.5">
                 <span className="text-[12px] font-medium text-[#9fb0c7]">Khung hình video</span>
                 <select
-                  value={`${Number(configDraft.width ?? 480)}x${Number(configDraft.height ?? 832)}`}
+                  value={`${Number(configDraft.width ?? 720)}x${Number(configDraft.height ?? 1280)}`}
                   onChange={(e) => {
                     const [w, h] = e.target.value.split("x").map(Number);
                     const next = { ...configDraft, width: w, height: h };
@@ -747,8 +766,28 @@ export function NodeInspectorPanel({
                   }}
                   className="w-full rounded-xl border border-[#283241] bg-[#141922] px-3 py-2 text-[13px] text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
                 >
-                  <option value="480x832">Dọc 9:16 (480×832)</option>
-                  <option value="832x480">Ngang 16:9 (832×480)</option>
+                  <option value="720x1280">Dọc 9:16 chuẩn V7 (720×1280)</option>
+                  <option value="480x832">Dọc 9:16 nháp nhanh (480×832)</option>
+                  <option value="1280x720">Ngang 16:9 (1280×720)</option>
+                  <option value="832x480">Ngang 16:9 nháp nhanh (832×480)</option>
+                </select>
+              </label>
+              <label className="block space-y-1.5">
+                <span className="text-[12px] font-medium text-[#9fb0c7]">
+                  Chế độ quay Wan 2.2
+                </span>
+                <select
+                  value={String(configDraft.video_preset ?? "LIGHTX2V_6STEP")}
+                  onChange={(e) => setField("video_preset", e.target.value)}
+                  className="w-full rounded-xl border border-[#283241] bg-[#141922] px-3 py-2 text-[13px] text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
+                >
+                  <option value="LIGHTX2V_6STEP">
+                    Chuẩn V7 — LightX2V 6 bước (Nét &amp; tiết kiệm)
+                  </option>
+                  <option value="FAST_4STEP">Siêu nhanh — LightX2V 4 bước</option>
+                  <option value="QUALITY_NEGATIVE_GUARD">
+                    Chống lỗi mạnh — 8 bước CFG 3.5
+                  </option>
                 </select>
               </label>
               <div className="grid grid-cols-2 gap-2.5">
@@ -759,23 +798,35 @@ export function NodeInspectorPanel({
                     onChange={(e) => setField("fps", Number(e.target.value))}
                     className="w-full rounded-xl border border-[#283241] bg-[#141922] px-3 py-2 text-[13px] text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
                   >
-                    <option value={16}>16 fps</option>
+                    <option value={16}>16 fps (Tự nhiên V7)</option>
                     <option value={24}>24 fps</option>
                   </select>
                 </label>
                 <label className="block space-y-1.5">
                   <span className="text-[12px] font-medium text-[#9fb0c7]">Số frame / cảnh</span>
                   <select
-                    value={Number(configDraft.frames ?? 81)}
+                    value={Number(configDraft.frames ?? 73)}
                     onChange={(e) => setField("frames", Number(e.target.value))}
                     className="w-full rounded-xl border border-[#283241] bg-[#141922] px-3 py-2 text-[13px] text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
                   >
-                    <option value={49}>49 (~3s)</option>
-                    <option value={81}>81 (~5s)</option>
-                    <option value={97}>97 (~6s)</option>
+                    <option value={49}>49 (~3.0s)</option>
+                    <option value={65}>65 (~4.0s)</option>
+                    <option value={73}>73 (~4.5s · V7)</option>
+                    <option value={81}>81 (~5.0s)</option>
                   </select>
                 </label>
               </div>
+              <label className="flex items-center justify-between rounded-xl border border-[#222c3b] bg-[#141922] px-3.5 py-2.5">
+                <span className="text-[12px] text-[#cbd5e1]">
+                  Tự khớp số frame theo Giọng đọc (Audio-First)
+                </span>
+                <input
+                  type="checkbox"
+                  checked={configDraft.audio_first_auto_fit !== false}
+                  onChange={(e) => setField("audio_first_auto_fit", e.target.checked)}
+                  className="h-4 w-4 accent-[#e5a04b]"
+                />
+              </label>
             </>
           )}
 
@@ -783,15 +834,32 @@ export function NodeInspectorPanel({
             <>
               <label className="block space-y-1.5">
                 <span className="text-[12px] font-medium text-[#9fb0c7]">
-                  Giọng đọc tiếng Việt
+                  Giọng đọc tiếng Việt (VieNeu-TTS v3)
                 </span>
                 <input
                   type="text"
-                  placeholder="Mặc định theo Gói Phong Cách"
+                  placeholder="Để trống để dùng giọng mặc định của Gói Phong Cách"
                   value={String(configDraft.voice_id ?? "")}
                   onChange={(e) => setField("voice_id", e.target.value)}
                   className="w-full rounded-xl border border-[#283241] bg-[#141922] px-3 py-2 text-[13px] text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
                 />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="text-[12px] font-medium text-[#9fb0c7]">
+                  Nguồn tiếng động (SFX)
+                </span>
+                <select
+                  value={String(configDraft.sfx_mode ?? "COMMERCIAL_SAFE")}
+                  onChange={(e) => setField("sfx_mode", e.target.value)}
+                  className="w-full rounded-xl border border-[#283241] bg-[#141922] px-3 py-2 text-[13px] text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
+                >
+                  <option value="COMMERCIAL_SAFE">
+                    Sạch bản quyền thương mại (FFmpeg / Gói SFX)
+                  </option>
+                  <option value="MMAUDIO_NONCOMMERCIAL">
+                    MMAudio AI (Chỉ thử nghiệm phi thương mại)
+                  </option>
+                </select>
               </label>
               <label className="block space-y-1.5">
                 <span className="text-[12px] font-medium text-[#9fb0c7]">
@@ -806,6 +874,116 @@ export function NodeInspectorPanel({
                 />
               </label>
             </>
+          )}
+
+          {node.type === "lip_sync" && (
+            <>
+              <label className="block space-y-1.5">
+                <span className="text-[12px] font-medium text-[#9fb0c7]">
+                  Model Khớp Khẩu Hình
+                </span>
+                <select
+                  value={String(configDraft.model_name ?? "infinitetalk_480p_lightx2v")}
+                  onChange={(e) => setField("model_name", e.target.value)}
+                  className="w-full rounded-xl border border-[#283241] bg-[#141922] px-3 py-2 text-[13px] text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
+                >
+                  <option value="infinitetalk_480p_lightx2v">
+                    InfiniteTalk + LightX2V (Chuẩn V7 · Apache-2.0)
+                  </option>
+                  <option value="latentsync_1_6_512">LatentSync 1.6 (512px)</option>
+                </select>
+              </label>
+              <label className="block space-y-1.5">
+                <div className="flex justify-between text-[12px] text-[#9fb0c7]">
+                  <span>Độ mở khẩu hình (Audio Scale)</span>
+                  <span className="font-mono-tech font-semibold text-[#eceef2]">
+                    {Number(configDraft.audio_scale ?? 0.88).toFixed(2)}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0.5}
+                  max={1.2}
+                  step={0.02}
+                  value={Number(configDraft.audio_scale ?? 0.88)}
+                  onChange={(e) => setField("audio_scale", Number(e.target.value))}
+                  className="w-full accent-[#e5a04b]"
+                />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="text-[12px] font-medium text-[#9fb0c7]">
+                  Độ trễ mở thoại đầu cảnh (giây)
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={Number(configDraft.audio_lead_delay_sec ?? 0.25)}
+                  onChange={(e) =>
+                    setField("audio_lead_delay_sec", Number(e.target.value))
+                  }
+                  className="w-full rounded-xl border border-[#283241] bg-[#141922] px-3 py-2 text-[13px] text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
+                />
+              </label>
+            </>
+          )}
+
+          {node.type === "shot_qa" && (
+            <label className="flex items-center justify-between rounded-xl border border-[#222c3b] bg-[#141922] px-3.5 py-2.5">
+              <span className="text-[12px] text-[#cbd5e1]">
+                Dừng luồng nếu phát hiện cảnh lỗi đen / bóng ma
+              </span>
+              <input
+                type="checkbox"
+                checked={configDraft.fail_on_shot_error !== false}
+                onChange={(e) => setField("fail_on_shot_error", e.target.checked)}
+                className="h-4 w-4 accent-[#e5a04b]"
+              />
+            </label>
+          )}
+
+          {node.type === "cinematic_edit" && (
+            <div className="grid grid-cols-2 gap-2.5">
+              <label className="block space-y-1.5">
+                <span className="text-[12px] font-medium text-[#9fb0c7]">
+                  Khoảng thở kết phim (s)
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={4}
+                  step={0.1}
+                  value={Number(configDraft.ending_breath_sec ?? 1.6)}
+                  onChange={(e) =>
+                    setField("ending_breath_sec", Number(e.target.value))
+                  }
+                  className="w-full rounded-xl border border-[#283241] bg-[#141922] px-3 py-2 text-[13px] text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
+                />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="text-[12px] font-medium text-[#9fb0c7]">
+                  Fade tắt cuối phim (s)
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  max={1.5}
+                  step={0.05}
+                  value={Number(configDraft.ending_fade_out_sec ?? 0.6)}
+                  onChange={(e) =>
+                    setField("ending_fade_out_sec", Number(e.target.value))
+                  }
+                  className="w-full rounded-xl border border-[#283241] bg-[#141922] px-3 py-2 text-[13px] text-[#eceef2] focus:border-[#e5a04b] focus:outline-none"
+                />
+              </label>
+            </div>
+          )}
+
+          {node.type === "episode_qa" && (
+            <div className="rounded-xl border border-[#222c3b] bg-[#141922] px-3.5 py-2.5 text-[12px] leading-relaxed text-[#9fb0c7]">
+              Tự động kiểm tra toàn tập sau xuất MP4: frame đen, chuyển cảnh, độ lệch AV-sync, chồng phụ đề .SRT và độ dịu fade kết phim.
+            </div>
           )}
 
           {node.type === "post_export" && (

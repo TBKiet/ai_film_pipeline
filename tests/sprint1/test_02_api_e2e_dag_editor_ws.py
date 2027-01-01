@@ -34,11 +34,14 @@ def test_full_sprint1_studio_flow_dag_cache_stale_editor_and_ws(tmp_path: Path) 
     app = _make_test_app(tmp_path)
 
     with TestClient(app) as client:
-        # 1. Health & DAG Catalog (5 màu cổng + 9 khối)
+        # 1. Health & DAG Catalog (5 màu cổng + 13 khối gồm lip_sync, shot_qa, cinematic_edit, episode_qa)
         assert client.get("/api/v1/health").json()["status"] == "ok"
         catalog = client.get("/api/v1/dag/catalog").json()
         assert set(catalog["port_types"].keys()) == {"text", "style", "image", "video", "audio"}
-        assert len(catalog["nodes"]) == 9
+        assert len(catalog["nodes"]) == 13
+        assert {"lip_sync", "shot_qa", "cinematic_edit", "episode_qa"}.issubset(
+            catalog["nodes"].keys()
+        )
 
         # 2. Seed toàn bộ thư mục seeds/ không hardcode (phải nạp >= 2 chủ đề khác nhau)
         async def _seed() -> list[dict]:

@@ -8,8 +8,12 @@ export type NodeType =
   | "ai_director"
   | "gen_keyframe"
   | "gen_video"
+  | "lip_sync"
+  | "shot_qa"
+  | "cinematic_edit"
   | "gen_audio"
-  | "post_export";
+  | "post_export"
+  | "episode_qa";
 
 export type NodeStatus = "IDLE" | "RUNNING" | "DONE" | "STALE" | "ERROR";
 
@@ -19,6 +23,15 @@ export type PhaseGroup =
   | "P2_VIDEO"
   | "P3_AUDIO"
   | "P4_FFMPEG";
+
+export type GraphTemplateId = "fast_8" | "cinematic_11" | "lipsync_12";
+
+export interface GraphTemplateInfo {
+  id: GraphTemplateId;
+  label_vi: string;
+  description_vi: string;
+  node_count: number;
+}
 
 export interface PortColorInfo {
   hex: string;
@@ -47,6 +60,7 @@ export interface NodeCatalogItem {
 export interface DAGCatalogResponse {
   port_types: Record<PortType, PortColorInfo>;
   nodes: Record<NodeType, NodeCatalogItem>;
+  templates?: Record<GraphTemplateId, GraphTemplateInfo>;
 }
 
 export interface DAGPosition {

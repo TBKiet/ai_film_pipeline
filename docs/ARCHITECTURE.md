@@ -186,3 +186,4 @@ Chi tiết đầy đủ nằm tại [.agents/memory/project-context.md](../.agen
 - [docs/05-video-editor-losslesscut-spec.md](05-video-editor-losslesscut-spec.md) — Đặc tả Phòng Cắt Dựng & FFmpeg.
 - [docs/06-pilot-dien-bien-phu-1954.md](06-pilot-dien-bien-phu-1954.md) & [docs/08-pilot-thi-tu-tai-dai-viet.md](08-pilot-thi-tu-tai-dai-viet.md) — Dữ liệu Pilot #1 & Pilot Thi Tú Tài.
 - [docs/07-implementation-roadmap.md](07-implementation-roadmap.md) — Lộ trình Sprint 0 → Sprint 5.
+- [docs/09-huong-dan-dung-phim-ui-node.md](09-huong-dan-dung-phim-ui-node.md) — Hướng dẫn từng bước dựng phim trên giao diện Node (chuẩn V7).

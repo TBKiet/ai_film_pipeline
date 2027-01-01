@@ -28,10 +28,13 @@ from apps.api.db.models import (
 )
 from apps.api.modules.llm_director.structured_qa import evaluate_episode_structured_qa
 from apps.api.modules.dag_engine.catalog import (
+    GRAPH_TEMPLATES,
     NODE_CATALOG,
     PORT_TYPE_COLORS,
+    GraphTemplateId,
     PhaseGroup,
     build_default_episode_graph,
+    build_episode_graph_from_template,
 )
 from apps.api.modules.dag_engine.executor import mark_downstream_stale_from_nodes
 from apps.api.modules.dag_engine.validator import (
@@ -61,6 +64,11 @@ class EpisodeCreateRequest(BaseModel):
     style_pack_version_id: str
     raw_script_vi: str = ""
     dynamic_brief_values: dict[str, Any] = Field(default_factory=dict)
+    graph_template: GraphTemplateId = "fast_8"
+
+
+class ApplyGraphTemplateRequest(BaseModel):
+    template_id: GraphTemplateId = "cinematic_11"
 
 
 class EpisodeUpdateRequest(BaseModel):
@@ -110,6 +118,7 @@ async def get_dag_catalog() -> dict[str, Any]:
     return {
         "port_types": PORT_TYPE_COLORS,
         "nodes": {k: v.model_dump() for k, v in NODE_CATALOG.items()},
+        "templates": GRAPH_TEMPLATES,
     }
 
 
@@ -190,7 +199,8 @@ async def create_episode(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    default_graph = build_default_episode_graph(
+    default_graph = build_episode_graph_from_template(
+        req.graph_template,
         episode_title_vi=req.title_vi,
         raw_script_vi=req.raw_script_vi,
         style_pack_version_id=req.style_pack_version_id,
@@ -357,6 +367,61 @@ async def update_episode_graph(
         return await executor.save_graph_with_stale_propagation(session, ep, graph_payload)
     except DAGValidationError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/episodes/{episode_id}/graph/apply-template")
+async def apply_episode_graph_template(
+    episode_id: str,
+    req: ApplyGraphTemplateRequest,
+    request: Request,
+    session: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Đổi mẫu đồ thị (fast_8 / cinematic_11 / lipsync_12) nhưng giữ nguyên kịch bản, Style Pack, ảnh mẫu & giọng đọc."""
+    ep = (
+        await session.execute(select(Episode).where(Episode.id == episode_id))
+    ).scalar_one_or_none()
+    if ep is None:
+        raise HTTPException(status_code=404, detail="Không tìm thấy Tập phim.")
+
+    prev_nodes = (ep.dag_graph_json or {}).get("nodes", [])
+    ref_r2_keys: list[str] = []
+    voice_id = ""
+    title_vi = ep.title_vi
+    raw_script_vi = ep.raw_script_vi or ""
+    style_pack_version_id = ep.style_pack_version_id
+
+    for n in prev_nodes:
+        if not isinstance(n, dict):
+            continue
+        cfg = n.get("config") or {}
+        ntype = n.get("type")
+        if ntype == "script":
+            if cfg.get("title_vi"):
+                title_vi = str(cfg["title_vi"])
+            if cfg.get("raw_script_vi"):
+                raw_script_vi = str(cfg["raw_script_vi"])
+        elif ntype == "stylepack" and cfg.get("style_pack_version_id"):
+            style_pack_version_id = str(cfg["style_pack_version_id"])
+        elif ntype == "ref_image" and isinstance(cfg.get("ref_r2_keys"), list):
+            ref_r2_keys = [str(k) for k in cfg["ref_r2_keys"] if str(k).strip()]
+        elif ntype == "gen_audio" and cfg.get("voice_id"):
+            voice_id = str(cfg["voice_id"])
+
+    next_graph = build_episode_graph_from_template(
+        req.template_id,
+        episode_title_vi=title_vi,
+        raw_script_vi=raw_script_vi,
+        style_pack_version_id=style_pack_version_id,
+        ref_r2_keys=ref_r2_keys,
+        voice_id=voice_id,
+    )
+    executor = request.app.state.dag_executor
+    saved = await executor.save_graph_with_stale_propagation(session, ep, next_graph)
+    return {
+        "template_id": req.template_id,
+        "dag_graph_json": next_graph,
+        **saved,
+    }
 
 
 @router.post("/episodes/{episode_id}/graph/nodes/{node_id}/run")
@@ -1297,3 +1362,140 @@ async def run_episode_structured_qa(
         await session.commit()
 
     return report.model_dump()
+
+
+class EpisodeEvaluateQARequest(BaseModel):
+    master_video_path: str | None = None
+    subtitle_srt_path: str | None = None
+    measured_lufs: float | None = None
+    enable_llm_eval: bool = False
+
+
+class SelectiveRegenerateRequest(BaseModel):
+    shot_indices: list[int] | None = None
+    stage: Literal["video", "keyframe_and_video"] = "video"
+    max_retries: int = Field(default=2, ge=1, le=5)
+    seed_step: int = Field(default=100, ge=1, le=10000)
+    run_downstream: bool = True
+
+
+@router.post("/episodes/{episode_id}/qa/evaluate")
+async def evaluate_episode_video_qa(
+    episode_id: str,
+    req: EpisodeEvaluateQARequest | None = None,
+    session: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Chạy đánh giá chất lượng thống nhất (deterministic CV + narrative rules + optional LLM) cho tập phim."""
+    from apps.api.modules.cinematic_editor import CinematicEditPlan
+    from apps.api.modules.video_qa import VideoQAThresholds, evaluate_episode
+
+    ep = (
+        await session.execute(select(Episode).where(Episode.id == episode_id))
+    ).scalar_one_or_none()
+    if ep is None:
+        raise HTTPException(status_code=404, detail="Không tìm thấy Tập phim.")
+
+    shots = list(
+        (
+            await session.execute(
+                select(Shot).where(Shot.episode_id == ep.id).order_by(Shot.shot_index.asc())
+            )
+        ).scalars()
+    )
+    outputs = ep.dag_node_outputs_json or {}
+    clips_by_idx: dict[int, Path] = {}
+    master_path: Path | None = None
+    srt_path: Path | None = None
+    measured_lufs: float | None = None
+    bible: dict[str, Any] | None = None
+    edit_plan_obj: CinematicEditPlan | None = None
+
+    for state in outputs.values():
+        if not isinstance(state, dict):
+            continue
+        ntype = str(state.get("node_type") or "")
+        out = state.get("outputs") or {}
+        prev = state.get("preview") or {}
+        if ntype == "ai_director":
+            bible = (out.get("out_shots") or {}).get("continuityBible") or bible
+        elif ntype == "gen_video":
+            for cl in (out.get("out_vid") or {}).get("clips") or []:
+                lp = cl.get("localPath")
+                if lp and Path(str(lp)).is_file():
+                    clips_by_idx[int(cl.get("shotIndex", 0))] = Path(str(lp))
+        elif ntype == "cinematic_edit":
+            ep_dict = out.get("out_edit_plan")
+            if isinstance(ep_dict, dict) and "shots" in ep_dict:
+                edit_plan_obj = CinematicEditPlan.model_validate(ep_dict)
+        elif ntype == "post_export":
+            if prev.get("local_video_path") and Path(str(prev["local_video_path"])).is_file():
+                master_path = Path(str(prev["local_video_path"]))
+            if prev.get("subtitle_srt_path") and Path(str(prev["subtitle_srt_path"])).is_file():
+                srt_path = Path(str(prev["subtitle_srt_path"]))
+            if prev.get("measured_lufs") is not None:
+                measured_lufs = float(prev["measured_lufs"])
+
+    if req is not None:
+        if req.master_video_path and Path(req.master_video_path).is_file():
+            master_path = Path(req.master_video_path)
+        if req.subtitle_srt_path and Path(req.subtitle_srt_path).is_file():
+            srt_path = Path(req.subtitle_srt_path)
+        if req.measured_lufs is not None:
+            measured_lufs = req.measured_lufs
+
+    shot_dicts = [
+        {
+            "shot_index": sh.shot_index,
+            "duration_sec": float(sh.duration_sec),
+            "shot_type": sh.shot_type,
+            "camera_motion": sh.camera_motion,
+            "scene_desc_vi": sh.scene_desc_vi,
+            "narration_line_vi": sh.narration_line_vi,
+            "compiled_image_prompt": sh.compiled_image_prompt,
+            "compiled_video_prompt": sh.compiled_video_prompt,
+        }
+        for sh in shots
+    ]
+    clip_paths: list[Path | None] = [clips_by_idx.get(s["shot_index"]) for s in shot_dicts]
+    report = evaluate_episode(
+        ep.id,
+        shot_dicts,
+        clip_paths=clip_paths if any(clip_paths) else None,
+        master_video_path=master_path,
+        subtitle_srt_path=srt_path,
+        measured_lufs=measured_lufs,
+        continuity_bible=bible,
+        edit_plan=edit_plan_obj,
+        thresholds=VideoQAThresholds(),
+        enable_llm_eval=bool(req.enable_llm_eval if req else False),
+    )
+    return report.model_dump()
+
+
+@router.post("/episodes/{episode_id}/shots/regenerate")
+async def regenerate_episode_shots(
+    episode_id: str,
+    req: SelectiveRegenerateRequest,
+    request: Request,
+    session: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Tái sinh có chọn lọc các phân cảnh lỗi mà không chạy lại toàn bộ tập."""
+    ep = (
+        await session.execute(select(Episode).where(Episode.id == episode_id))
+    ).scalar_one_or_none()
+    if ep is None:
+        raise HTTPException(status_code=404, detail="Không tìm thấy Tập phim.")
+
+    executor = request.app.state.dag_executor
+    try:
+        return await executor.regenerate_shots(
+            session,
+            ep,
+            shot_indices=req.shot_indices,
+            stage=req.stage,
+            max_retries=req.max_retries,
+            seed_step=req.seed_step,
+            run_downstream=req.run_downstream,
+        )
+    except DAGValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
